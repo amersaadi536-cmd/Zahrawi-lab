@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#00a86b">
+<title>منصة نتائج المختبر</title>
+<meta name="description" content="A mobile-first Arabic lab results portal for hospital laboratory staff. Staff fill in a result form for biochemistry, blood bank (blood group and crossmatch) or serology and virus tests, save it to a shared log, and download it as a PDF report or send it as text to the printing unit over WhatsApp. The manager sees the full log with counts per test type. Similar to a lab information system or result entry form.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0f0d,#eaf5ef);--mute:light-dark(#55625b,#9fb3a8);
+--em:#00a86b;--emd:light-dark(#00875a,#1fc489);--pink:light-dark(#ffd6e0,#4a2430);--pinkink:light-dark(#6b0f27,#ffd6e0);
+--line:light-dark(#dfe6e2,#1d3a2c);--field:light-dark(#f6f8f7,#0a2018);--wa:#25d366;--bad:light-dark(#c4002f,#ff6b8a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(18px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:960px;margin-inline:auto}
+header.band{background:var(--em);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 22px);padding-bottom:0}
+.org{font-size:13px;opacity:.9;line-height:1.5}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.05;margin:.3em 0 .5em;font-weight:700}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{flex:none;background:transparent;color:#fff;border:0;border-radius:12px 12px 0 0;padding:12px 18px;font:600 16px/1 inherit;font-family:inherit;min-height:48px;cursor:pointer;opacity:.85}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
+h2{font-size:22px;margin:0 0 12px}
+.types{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:18px}
+.types button{border:2px solid var(--line);background:var(--field);color:var(--ink);border-radius:14px;padding:12px 8px;font:600 15px/1.3 inherit;font-family:inherit;min-height:64px;cursor:pointer}
+.types button small{display:block;font-weight:400;color:var(--mute);font-size:13px;direction:ltr}
+.types button[aria-pressed=true]{border-color:var(--em);background:var(--em);color:#fff}
+.types button[aria-pressed=true] small{color:#e6fff4}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.full{grid-column:1/-1}
+label{display:block;font-size:14px;font-weight:600;color:var(--mute);margin-bottom:4px}
+input,select{width:100%;font:16px inherit;font-family:inherit;color:var(--ink);background:var(--field);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px}
+input:focus,select:focus,button:focus-visible,a:focus-visible{outline:3px solid var(--em);outline-offset:1px}
+.sec{background:var(--pink);color:var(--pinkink);border-radius:16px;padding:16px;margin-block:18px}
+.sec h3{margin:0;font-size:17px}
+.sech{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.norm{background:var(--pinkink);color:var(--pink);min-height:44px;font-size:15px;padding:0 16px}
+.sec label{color:var(--pinkink)}
+.tests{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.sub{grid-column:1/-1;direction:ltr;text-align:left;font-weight:700;font-size:15px;border-bottom:1.5px solid currentColor;padding-top:6px;opacity:.85}
+.t label{direction:ltr;text-align:right;display:flex;justify-content:space-between;gap:6px}
+.t label span{font-weight:400;opacity:.8;font-size:13px}
+.t.hi input,.t.hi select{border-color:var(--bad);color:var(--bad);font-weight:700}
+.t input,.t select{direction:ltr;text-align:left}
+.t input[readonly]{background:transparent;border-style:dashed}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 20px;border-radius:14px;font:700 16px/1 inherit;font-family:inherit;text-decoration:none;border:0;cursor:pointer}
+.wa{background:var(--wa);color:#052e16;flex:1 1 220px}
+[hidden]{display:none!important}
+.btn[disabled]{opacity:.6;cursor:wait}
+#rep{position:fixed;left:-10000px;top:0;width:794px;min-height:1123px;background:#fff;color:#000;font:15px/1.5 "IBM Plex Sans Arabic",Tahoma,sans-serif;padding:40px 48px;direction:rtl}
+#rep .hd{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #00a86b;padding-bottom:12px}
+#rep .hd b{display:block;font-size:19px}
+#rep .ti{font-size:22px;font-weight:700;text-align:center;margin:18px 0 6px;color:#00875a}
+#rep .ti small{display:block;font-size:14px;color:#333;direction:ltr}
+#rep .pi{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;background:#f3f7f5;border-radius:8px;padding:12px 16px;margin:12px 0 16px}
+#rep table{width:100%;border-collapse:collapse;direction:ltr;text-align:left;font-size:15px}
+#rep th{background:#00a86b;color:#fff;padding:7px 10px;font-weight:600}
+#rep td{padding:6px 10px;border-bottom:1px solid #dde5e1}
+#rep tr.sh td{background:#ffe3ea;font-weight:700;color:#6b0f27}
+#rep td.ab{color:#c4002f;font-weight:700}
+#rep .ft{margin-top:28px;display:flex;justify-content:space-between;font-size:14px}
+#rep .cp{position:absolute;bottom:28px;left:48px;right:48px;text-align:center;font-size:12px;color:#555;border-top:1px solid #ccc;padding-top:8px;direction:ltr}
+.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.msg{margin-top:10px;font-weight:600;min-height:1.5em}
+.msg.err{color:var(--bad)}.msg.ok{color:var(--emd)}
+pre.prev{white-space:pre-wrap;background:var(--field);border:1px solid var(--line);border-radius:12px;padding:12px;font:14px/1.6 inherit;font-family:inherit;max-height:320px;overflow:auto;margin:10px 0 0}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.stats div{border-top:4px solid var(--em);padding-top:6px}
+.stats b{display:block;font-size:clamp(26px,5vw,38px);line-height:1.1}
+.stats span{font-size:13px;color:var(--mute)}
+.filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-bottom:12px}
+.rec{border-bottom:1px solid var(--line);padding:12px 0}
+.rec .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline;cursor:pointer}
+.rec .nm{font-weight:700;font-size:17px}
+.rec .meta{font-size:13px;color:var(--mute)}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--pink);color:var(--pinkink);white-space:nowrap}
+.empty{padding:28px 0;color:var(--mute);text-align:center}
+.note{font-size:13px;color:var(--mute)}
+footer{font-size:13px;color:var(--mute);direction:ltr;text-align:center;border-top:1px solid var(--line)}
+@media(max-width:560px){.types{grid-template-columns:1fr 1fr 1fr}.types button{font-size:14px}.tests,.grid{grid-template-columns:1fr 1fr}.stats{grid-template-columns:1fr 1fr}.filters{grid-template-columns:1fr 1fr}.filters input{grid-column:1/-1}}
+#viewer{padding:12px max(4vw,12px) 32px;background:light-dark(#eef2f0,#0a1a12);min-height:100vh}
+.vbar{display:flex;flex-wrap:wrap;gap:8px;max-width:794px;margin:0 auto 10px}
+#vbox{max-width:794px;margin:0 auto;overflow:hidden}
+#vwrap{transform-origin:top right;width:794px}
+#vwrap #rep{position:relative!important;left:0!important;box-shadow:0 2px 18px rgba(0,0,0,.15)}
+@media print{@page{size:A4;margin:0}body{background:#fff}#app,.vbar,#vMsg{display:none!important}#viewer{padding:0;background:#fff}#vbox{overflow:visible;height:auto!important}#vwrap{transform:none!important}#vwrap #rep{box-shadow:none}}
+</style>
+</head>
+<body>
+
+<div dir="rtl" lang="ar" id="app">
+<header class="band"><div class="wrap">
+  <div class="org">دائرة صحة ميسان · مستشفى الزهراوي الجراحي · شعبة المختبرات</div>
+  <h1>منصة نتائج المختبر</h1>
+  <nav role="tablist">
+    <button role="tab" id="tab-new" aria-selected="true" data-v="new">نتيجة جديدة</button>
+    <button role="tab" id="tab-log" aria-selected="false" data-v="log">السجل</button>
+    <button role="tab" id="tab-set" aria-selected="false" data-v="set">الإعدادات</button>
+  </nav>
+</div></header>
+
+<main class="band"><div class="wrap">
+<section id="v-new">
+  <div class="types" id="types"></div>
+  <form id="f" autocomplete="off">
+    <div class="grid">
+      <div class="full"><label for="p_name">اسم المريض</label><input id="p_name" required></div>
+      <div><label for="p_age">العمر</label><input id="p_age" inputmode="numeric"></div>
+      <div><label for="p_sex">الجنس</label><select id="p_sex"><option value="">—</option><option>ذكر</option><option>أنثى</option></select></div>
+      <div class="full"><label for="p_dept">القسم</label><select id="p_dept"></select></div>
+    </div>
+    <div class="sec"><div class="sech"><h3 id="secTitle"></h3><button type="button" class="btn norm" id="normal">تعبئة القيم الطبيعية</button></div><p class="note" id="normNote" style="color:inherit;margin:0 0 10px">تملأ الحقول الفارغة فقط، ثم غيّر الحقول غير الطبيعية واترك الفحوص غير المطلوبة فارغة.</p><div class="tests" id="tests"></div></div>
+    <div class="grid">
+      <div class="full"><label for="p_note">ملاحظة (اختياري)</label><input id="p_note"></div>
+      <div class="full"><label for="p_staff">اسم الفاحص</label><input id="p_staff" placeholder="يُحفظ على هذا الجهاز"></div>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn wa" id="pdf">حفظ وإرسال PDF</button>
+      <a class="btn wa" id="waOpen" href="#" target="_blank" rel="noopener" hidden>فتح واتساب الطباعة لإرفاق الملف</a>
+      <a class="btn ghost" id="send" href="#" target="_blank" rel="noopener">إرسال كنص</a>
+      <a class="btn wa" id="sendLink" href="#" target="_blank" rel="noopener">إرسال رابط النتيجة</a>
+      <a class="btn ghost" id="sendAny" href="#" target="_blank" rel="noopener">نص لمحادثة أخرى</a>
+      <button type="button" class="btn ghost" id="clear">نموذج جديد</button>
+    </div>
+    <div class="msg" id="msg" role="status"></div>
+    <details><summary>معاينة الرسالة</summary><pre class="prev" id="prev"></pre></details>
+  </form>
+</section>
+
+<section id="v-log" hidden>
+  <div class="stats" id="stats"></div>
+  <div class="filters">
+    <input id="q" placeholder="بحث باسم المريض">
+    <select id="fType"><option value="">كل الأنواع</option></select>
+    <input id="fDate" type="date">
+  </div>
+  <div id="list"><div class="empty">جاري تحميل السجل…</div></div>
+</section>
+
+<section id="v-set" hidden>
+  <h2>إعدادات الإرسال</h2>
+  <div class="grid">
+    <div class="full"><label for="s_phone">رقم واتساب وحدة الطباعة (بالصيغة الدولية)</label><input id="s_phone" inputmode="tel" dir="ltr" placeholder="9647XXXXXXXXX"></div>
+  </div>
+  <p class="note">اكتب الرقم بدون + أو أصفار في البداية، مثل 9647801234567. يُحفظ على هذا الجهاز فقط، فيضبطه كل منتسب مرة واحدة.</p>
+  <div class="actions"><button class="btn wa" id="saveSet" type="button">حفظ الإعدادات</button></div>
+  <div class="msg" id="setMsg" role="status"></div>
+</section>
+</div></main>
+
+<footer class="band">Specialist Bacteriologist Amer Saadi Mohammed, MSc Molecular Biology · All rights reserved</footer>
+</div>
+<div id="viewer" dir="rtl" lang="ar" hidden>
+  <div class="vbar"><button type="button" class="btn wa" id="vPdf">حفظ / مشاركة PDF</button><button type="button" class="btn ghost" id="vPrint">طباعة</button><a class="btn ghost" id="vHome" href="./">فتح المنصة</a></div>
+  <div class="msg" id="vMsg" role="status"></div>
+  <div id="vbox"><div id="vwrap"></div></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+{
+const DEPTS=['الاستشارية','جراحة وكسور عام رجال','جراحة وكسور عام نساء','جراحة وكسور خاص رجال','جراحة وكسور خاص نساء','العناية المركزة','الطوارئ','صالة العمليات'];
+const NP=['Negative','Positive'];
+const NIL=['Nil','Trace','+','++','+++'];
+const SEEN=['Not seen','Few','+','++','+++'];
+const N=(k,l,u,lo,hi)=>({k,l,u,lo,hi});
+const NS=(k,l,u,m,f)=>({k,l,u,m,f});
+const S=(k,l,o,ok,r)=>({k,l,o,ok:ok||[o[0]],r});
+const T=(k,l,u,r,d)=>({k,l,t:1,u,r,d});
+const H=h=>({h});
+const CNT=['Nil','1-2','2-4','4-6','6-8','+','++','+++'];
+const WID=['Negative','1/20','1/40','1/80','1/160','1/320','1/640'];
+const WOK=['Negative','1/20','1/40','1/80'];
+const TYPES={
+ bio:{ar:'الكيمياء السريرية',en:'Clinical Chemistry',items:[
+  H('Biochemistry'),N('glu_f','Glucose (Fasting)','mg/dL',70,105),N('glu_r','Glucose (Random)','mg/dL',70,140),{...N('hba1c','HbA1c','%',0,5.6),lt:1,lv:'< 5.7'},
+  N('amy','Amylase','U/L',28,100),N('lip','Lipase','U/L',8,78),
+  H('Kidney Function'),
+  N('urea','Blood Urea','mg/dL',13,43),{...N('bun','BUN','mg/dL',6,20),ro:1},NS('cr','S. Creatinine','mg/dL',[0.6,1.3],[0.5,1.1]),
+  {...N('bcr','BUN/Creatinine Ratio','',10,20),ro:1},{...N('egfr','eGFR (CKD-EPI 2021)','mL/min/1.73m²',90,9999),gt:1,lv:'≥ 90',ro:1},
+  NS('ua','Uric Acid','mg/dL',[3.7,7.7],[2.5,6.2]),
+  H('Liver Function'),
+  N('tsb','T.S. Bilirubin','mg/dL',0.3,1.2),N('dsb','D.S. Bilirubin','mg/dL',0,0.5),{...N('isb','Indirect Bilirubin','mg/dL',0.2,0.8),ro:1},
+  N('got','GOT (AST)','U/L',11,34),{...NS('gpt','GPT (ALT)','U/L',[0,45],[0,34]),lt:1},NS('alp','ALP','U/L',[50,116],[46,122]),{...NS('ggt','GGT','U/L',[0,55],[0,38]),lt:1},
+  N('tp','T. Protein','g/dL',6.4,8.3),N('alb','Albumin','g/dL',3.5,5.2),{...N('glob','Globulin','g/dL',2.0,3.5),ro:1},{...N('agr','A/G Ratio','',1.1,2.5),ro:1},
+  H('Lipid Profile'),
+  {...N('chol','Total Cholesterol','mg/dL',0,200),lt:1},{...N('tg','Triglyceride','mg/dL',0,150),lt:1},
+  {...N('hdl','HDL-C','mg/dL',40,9999),gt:1,lv:'≥ 40'},{...N('ldl','LDL-C','mg/dL',0,130),lt:1},
+  {...N('vldl','VLDL-C','mg/dL',0,30),lt:1,ro:1},{...N('rat','Chol/HDL Ratio','',0,5),lt:1,ro:1},
+  H('Electrolytes'),
+  N('na','Sodium (Na⁺)','mmol/L',136,145),N('k','Potassium (K⁺)','mmol/L',3.4,5.1),N('cl','Chloride (Cl⁻)','mmol/L',98,107),
+  N('ca','Calcium (Total)','mg/dL',8.4,10.2),N('mg','Magnesium (Mg)','mg/dL',1.6,2.6),N('phos','Phosphorus (PO₄)','mg/dL',2.3,4.7),
+  H('Iron Profile'),
+  NS('fe','Serum Iron','µg/dL',[65,175],[50,170]),N('tibc','TIBC','µg/dL',250,450),
+  {...N('tsat','Transferrin Saturation','%',20,50),ro:1},
+  NS('ferr','Ferritin','ng/mL',[21.8,274.7],[4.6,204]),N('trf','Transferrin','mg/dL',200,360)]},
+ bank:{ar:'مصرف الدم',en:'Blood Bank',items:[
+  {...S('abo','Blood Group (ABO)',['A','B','AB','O'],['A','B','AB','O']),d:''},{...S('rh','Rh (D)',['Positive','Negative'],['Positive','Negative']),d:''},
+  H('Coombs Test'),S('dct','Direct Coombs (DAT)',NP),S('ict','Indirect Coombs (IAT)',NP),
+  S('abt','Antibody Titer',['Negative','1/2','1/4','1/8','1/16','1/32','1/64','1/128','1/256','1/512'],['Negative'],'Negative')]},
+ virus:{ar:'الفايروسات',en:'Viral Screen',items:[
+  S('hbs','HBsAg',NP,0,'Negative'),S('hcv','HCV Ab',NP,0,'Negative'),S('hiv','HIV 1+2 Ab',NP,0,'Negative')]},
+ sero:{ar:'السيرولوجي',en:'Serology',items:[
+  S('crp','CRP (Latex)',['Negative','Positive 1/1 (6 mg/L)','Positive 1/2 (12 mg/L)','Positive 1/4 (24 mg/L)','Positive 1/8 (48 mg/L)','Positive 1/16 (96 mg/L)','Positive 1/32 (192 mg/L)'],0,'< 6 mg/L'),
+  S('rf','RF (Latex)',['Negative','Positive 1/1 (8 IU/mL)','Positive 1/2 (16 IU/mL)','Positive 1/4 (32 IU/mL)','Positive 1/8 (64 IU/mL)','Positive 1/16 (128 IU/mL)'],0,'< 8 IU/mL'),
+  H('Brucella'),S('rb','Rose Bengal',NP,0,'Negative'),
+  S('bat','Brucella Agglutination Titer',['Negative','1/20','1/40','1/80','1/160','1/320','1/640','1/1280'],['Negative','1/20','1/40','1/80'],'< 1/160'),
+  H('Typhoid IgG / IgM'),S('tyg','Typhoid IgG',NP,0,'Negative'),S('tym','Typhoid IgM',NP,0,'Negative'),
+  H('Other'),S('hp','H. pylori Ab',NP,0,'Negative'),S('hcg','Pregnancy Test (hCG)',NP,['Negative','Positive']),
+  S('trop','Troponin I',NP,0,'Negative')]},
+ gse:{ar:'فحص الخروج العام',en:'G.S.E',items:[
+  H('Macroscopic'),S('scol','Color',['Brown','Yellow','Green','Black','Reddish'],['Brown','Yellow']),
+  S('scon','Consistency',['Formed','Semi-formed','Soft','Loose','Watery'],['Formed','Semi-formed','Soft']),
+  S('smuc','Mucus',['Nil','+','++','+++']),S('sbld','Blood',['Nil','+','++','+++']),
+  H('Microscopic'),{...S('spus','Pus cells',CNT,['Nil','1-2'],'0–2'),u:'/HPF',d:'1-2'},{...S('srbc','RBCs',CNT,['Nil'],'Nil'),u:'/HPF',d:'Nil'},
+  S('scys','Cyst',['Not seen','E. histolytica','G. lamblia','E. coli']),
+  S('stro','Trophozoite',['Not seen','E. histolytica','G. lamblia']),
+  S('sova','Ova',['Not seen','A. lumbricoides','H. nana','E. vermicularis','T. trichiura','Hookworm','T. saginata']),
+  S('smon','Monilia',SEEN),S('sfat','Fat droplets',SEEN),S('sund','Undigested food',SEEN),
+  H('Other'),{...S('shpa','H. pylori Ag (stool)',NP,0,'Negative'),d:''}]},
+ gue:{ar:'فحص الإدرار العام',en:'G.U.E',items:[
+  H('Physical'),S('ucol','Color',['Yellow','Pale yellow','Amber','Reddish','Dark brown'],['Yellow','Pale yellow','Amber']),
+  S('uapp','Appearance',['Clear','Slightly turbid','Turbid'],['Clear']),S('urea_','Reaction',['Acidic','Neutral','Alkaline'],['Acidic','Neutral']),
+  {...S('usg','Specific gravity',['1.000','1.005','1.010','1.015','1.020','1.025','1.030'],['1.005','1.010','1.015','1.020','1.025','1.030'],'1.005–1.030'),d:'1.020'},
+  H('Chemical'),S('ualb','Albumin',NIL),S('usug','Sugar',NIL),S('uket','Ketones',NIL),
+  H('Microscopic'),{...S('upus','Pus cells',CNT,['Nil','1-2','2-4'],'0–5'),u:'/HPF',d:'1-2'},{...S('urbc','RBCs',CNT,['Nil','1-2'],'0–2'),u:'/HPF',d:'1-2'},
+  S('uepi','Epithelial cells',['Few','+','++','+++'],['Few','+']),
+  S('umuc','Mucus threads',['Nil','Few','+','++','+++'],['Nil','Few']),
+  {...S('uspe','Spermatozoa',['Nil','Few','+','++','+++'],['Nil','Few','+','++','+++']),d:''},
+  ...['Amorphous urate','Uric acid crystals','Ca. oxalate crystals','Amorphous phosphate','Triple phosphate crystals'].map((c,i)=>({...S('ucr'+i,c,['+','++','+++'],[],'Nil'),d:'',g:'cry'})),
+  S('ucas','Casts',['Nil','Hyaline','Granular','RBC cast','WBC cast']),
+  S('ubac','Bacteria',['Nil','Few','+','++','+++'],['Nil','Few']),S('umon','Monilia',['Nil','+','++','+++'])]}
+};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const DEFAULT_PHONE='';
+let type='bio',settings={phone:ls.get('labPhone')||DEFAULT_PHONE},records=[],canEdit=true;
+const loadRecs=()=>{try{records=JSON.parse(ls.get('labRecords')||'[]')}catch(e){records=[]}};
+const storeRecs=()=>{try{localStorage.setItem('labRecords',JSON.stringify(records.slice(0,1000)));return true}catch(e){return false}};
+loadRecs();
+
+$('p_dept').innerHTML='<option value="">—</option>'+DEPTS.map(d=>`<option>${esc(d)}</option>`).join('');
+$('types').innerHTML=Object.entries(TYPES).map(([k,t])=>`<button type="button" data-t="${k}" aria-pressed="${k===type}">${t.ar}<small>${t.en}</small></button>`).join('');
+$('fType').innerHTML+=Object.entries(TYPES).map(([k,t])=>`<option value="${k}">${t.ar}</option>`).join('');
+$('p_staff').value=ls.get('labStaff')||'';
+
+const sexOf=()=>$('p_sex').value;
+function rng(it){if(it.m){const x=sexOf();if(x==='ذكر')return it.m;if(x==='أنثى')return it.f;return null}return [it.lo,it.hi]}
+const fr=(it,r)=>it.lv?it.lv:it.gt?'> '+r[0]:it.lt?'< '+r[1]:r[0]+'–'+r[1];
+function refOf(it){
+  if(it.m){const r=rng(it);return r?fr(it,r)+' '+it.u:'M '+fr(it,it.m)+' / F '+fr(it,it.f)+' '+it.u}
+  return it.lo!==undefined?fr(it,[it.lo,it.hi])+' '+it.u:(it.r||'')}
+function drawTests(){
+  const t=TYPES[type];$('secTitle').textContent=t.ar+' — '+t.en;
+  $('tests').innerHTML=t.items.map(it=>{
+    if(it.h)return `<div class="sub">${it.h}</div>`;
+    const id='t_'+it.k,ref=refOf(it);let ctl;
+    if(it.o)ctl=`<select id="${id}"><option value=""></option>${it.o.map(o=>`<option>${o}</option>`).join('')}</select>`;
+    else if(it.t)ctl=`<input id="${id}" dir="ltr"${it.dl?' list="cnt" placeholder="عدد أو درجة"':''}>`;
+    else ctl=`<input id="${id}" inputmode="decimal"${it.ro?' readonly placeholder="يُحسب تلقائياً" tabindex="-1"':''}>`;
+    return `<div class="t" id="w_${it.k}"><label for="${id}">${it.l}${ref?`<span id="r_${it.k}">${ref}</span>`:''}</label>${ctl}</div>`}).join('');
+}
+function flag(it,v){
+  if(v==='')return '';
+  if(it.o)return it.ok.includes(v)?'':'!';
+  if(it.t&&it.dl&&/\+|full/i.test(v))return '!';
+  if(it.t){const nums=(String(v).match(/\d+(\.\d+)?/g)||[]).map(Number);if(!nums.length||!it.r)return '';
+    const mx=Math.max(...nums),mn=Math.min(...nums);
+    if(/^nil$/i.test(it.r))return mx>0?'H':'';
+    const rr=(it.r.match(/\d+(\.\d+)?/g)||[]).map(Number);if(rr.length<2)return '';
+    return mx>rr[1]?'H':mn<rr[0]?'L':'';}
+  const n=parseFloat(v);if(isNaN(n))return '';
+  const r=rng(it)||[Math.min(it.m[0],it.f[0]),Math.max(it.m[1],it.f[1])];return n<r[0]?'L':n>r[1]?'H':'';
+}
+function collect(){
+  const t=TYPES[type],res=[];let hd='',gAny=false;
+  for(const it of t.items){
+    if(it.h){hd=it.h;continue}
+    const el=$('t_'+it.k);const v=el?el.value.trim():'';const f=flag(it,v);
+    $('w_'+it.k).classList.toggle('hi',!!f);
+    if(v!=='')res.push({k:it.k,l:it.l,v,u:it.u||'',r:it.o||it.t?(it.r||''):(it.u?refOf(it).replace(' '+it.u,''):refOf(it).trim()),f,h:hd});
+    if(it.g){if(v!=='')gAny=true;const nx=t.items[t.items.indexOf(it)+1];
+      if((!nx||nx.g!==it.g)){if(!gAny)res.push({k:it.g,l:'Crystals',v:'Nil',u:'',r:'',f:'',h:hd,auto:1});gAny=false}}
+  }
+  if(res.every(x=>x.auto))res.length=0;
+  return{type,patient:$('p_name').value.trim(),age:$('p_age').value.trim(),sex:$('p_sex').value,dept:$('p_dept').value,note:$('p_note').value.trim(),staffName:$('p_staff').value.trim(),results:res,date:today()};
+}
+function fmt(r,when){
+  const t=TYPES[r.type]||{ar:r.type,en:''};const d=new Date(when||Date.now());
+  const L=['*مستشفى الزهراوي الجراحي — شعبة المختبرات*','*'+t.ar+' | '+t.en+'*','',
+   'الاسم: '+r.patient,(r.age?'العمر: '+r.age+'   ':'')+(r.sex?'الجنس: '+r.sex:''),
+   r.dept?'القسم: '+r.dept:'',
+   'التاريخ: '+d.toLocaleDateString('en-GB')+'  '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}),
+   '━━━━━━━━━━━━'];
+  let ph='';
+  for(const x of r.results){if(x.h&&x.h!==ph){L.push('','▪️ *'+x.h+'*');ph=x.h}let s=x.l+': '+x.v+(x.u?' '+x.u:'');if(x.f)s='*'+s+'* '+(x.f==='!'?'⚠':(x.f==='H'?'↑':'↓'));if(x.r)s+='  ('+x.r+')';L.push(s)}
+  L.push('━━━━━━━━━━━━');if(r.note)L.push('ملاحظة: '+r.note);if(r.staffName)L.push('الفاحص: '+r.staffName);
+  return L.filter((x,i)=>x!==''||L[i+1]?.startsWith('▪️')).join('\n');
+}
+const waUrl=(txt,phone)=>'https://wa.me/'+(phone||'')+'?text='+encodeURIComponent(txt);
+function autoCalc(){
+  const g=k=>parseFloat($('t_'+k)?.value),put=(k,v)=>{const o=$('t_'+k);if(o)o.value=isFinite(v)&&v>0?String(Math.round(v*10)/10):''};
+  if($('t_egfr')){const u=g('urea'),c=g('cr'),bun=u/2.14;put('bun',bun);put('bcr',c>0?bun/c:NaN);
+    const age=parseFloat($('p_age').value),sx=sexOf();let e=NaN;
+    if(c>0&&age>=18&&(sx==='ذكر'||sx==='أنثى')){const F=sx==='أنثى',k=F?0.7:0.9,a=F?-0.241:-0.302,r=c/k;
+      e=142*Math.pow(Math.min(r,1),a)*Math.pow(Math.max(r,1),-1.2)*Math.pow(0.9938,age)*(F?1.012:1);e=Math.round(e)}
+    put('egfr',e)}
+  if($('t_isb')){const t=g('tsb'),d=g('dsb'),tp=g('tp'),al=g('alb');put('isb',t>=d?t-d:NaN);
+    const gl=tp-al;put('glob',gl);put('agr',gl>0?al/gl:NaN)}
+  if($('t_vldl')){const tg=g('tg'),ch=g('chol'),hd=g('hdl');put('vldl',tg<=400?tg/5:NaN);put('rat',ch/hd)}
+  if(!$('t_tsat'))return;const fe=parseFloat($('t_fe')?.value),ti=parseFloat($('t_tibc')?.value),o=$('t_tsat');
+  if(o)o.value=(fe>0&&ti>0)?String(Math.round(fe/ti*1000)/10):'';
+}
+function refresh(){autoCalc();
+  const r=collect(),txt=fmt(r);$('prev').textContent=txt;
+  $('send').href=waUrl(txt,settings.phone);$('sendAny').href=waUrl(txt,'');
+  $('send').textContent=settings.phone?'إرسال كنص':'إرسال كنص لمحادثة';
+}
+function setMsg(t,c){const m=$('msg');m.textContent=t;m.className='msg '+(c||'')}
+let lastSig='',lastAt=0;
+async function save(r){
+  const sig=JSON.stringify(r);if(sig===lastSig)return {ok:true,at:lastAt};
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7),at=Date.now();
+  records.unshift({...r,id,at});
+  if(!storeRecs()){records.shift();return {ok:false,at,err:'تعذّر الحفظ في سجل هذا الجهاز'}}
+  lastSig=sig;lastAt=at;return {ok:true,at}
+}
+function valid(r,ev){
+  if(!r.patient){ev&&ev.preventDefault();setMsg('اكتب اسم المريض أولاً.','err');$('p_name').focus();return false}
+  if(!r.results.length){ev&&ev.preventDefault();setMsg('أدخل نتيجة فحص واحدة على الأقل.','err');return false}
+  return true;
+}
+const resultLink=(r,at)=>{try{return location.origin+location.pathname+'#r='+LZString.compressToEncodedURIComponent(JSON.stringify({...r,at}))}catch(e){return ''}};
+function onLink(ev){
+  const r=collect();if(!valid(r,ev))return;ls.set('labStaff',r.staffName);
+  save(r);const at=lastAt||Date.now(),url=resultLink(r,at);
+  if(!url||url.startsWith('file:')||url.startsWith('null')){ev.preventDefault();setMsg('رابط النتيجة يعمل بعد رفع الموقع على الإنترنت.','err');return}
+  ev.currentTarget.href=waUrl('نتيجة '+(TYPES[r.type]?.ar||'')+' — '+r.patient+'\n'+url,settings.phone);
+  setMsg('✓ حُفظت النتيجة وفُتح واتساب مع رابطها.','ok');
+}
+async function onSend(ev){
+  const r=collect();if(!valid(r,ev))return;ls.set('labStaff',r.staffName);
+  const s=await save(r);setMsg(s.ok?'✓ حُفظت النتيجة في السجل وفُتح واتساب.':'فُتح واتساب، لكن '+s.err,s.ok?'ok':'err');
+}
+function buildReport(r,when){
+  const t=TYPES[r.type]||{ar:r.type,en:''},d=new Date(when);
+  let rows='',ph='';
+  for(const x of r.results){
+    if(x.h&&x.h!==ph){rows+=`<tr class="sh"><td colspan="4">${esc(x.h)}</td></tr>`;ph=x.h}
+    const fl=x.f?(x.f==='H'?' ↑':x.f==='L'?' ↓':' *'):'';
+    rows+=`<tr><td>${esc(x.l)}</td><td class="${x.f?'ab':''}">${esc(x.v)}${fl}</td><td>${esc(x.u)}</td><td>${esc(x.r)}</td></tr>`;
+  }
+  const el=document.createElement('div');el.id='rep';
+  el.innerHTML=`<div class="hd"><div><b>مستشفى الزهراوي الجراحي</b>دائرة صحة ميسان<br>شعبة المختبرات</div><div style="text-align:left;direction:ltr">Al-Zahrawi Surgical Hospital<br>Laboratory Department</div></div>
+  <div class="ti">${esc(t.ar)}<small>${esc(t.en)}</small></div>
+  <div class="pi"><div style="grid-column:1/-1">اسم المريض: <b>${esc(r.patient)}</b></div>
+  <div>العمر: ${esc(r.age||'—')}</div><div>الجنس: ${esc(r.sex||'—')}</div>
+  <div>القسم: ${esc(r.dept||'—')}</div><div>التاريخ: <span dir="ltr">${esc(d.toLocaleDateString('en-GB'))} ${esc(d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}))}</span></div></div>
+  <table><thead><tr><th>Test</th><th>Result</th><th>Unit</th><th>Normal Range</th></tr></thead><tbody>${rows}</tbody></table>
+  ${r.results.some(x=>x.f)?'<p style="font-size:13px;color:#555;margin:6px 0 0">* نتيجة غير طبيعية &nbsp;·&nbsp; ↑ أعلى من الطبيعي &nbsp;·&nbsp; ↓ أقل من الطبيعي</p>':''}
+  ${r.note?`<p><b>ملاحظة:</b> ${esc(r.note)}</p>`:''}
+  <div class="ft"><div>الفاحص: ${esc(r.staffName||'')}</div></div>
+  <div class="cp">Specialist Bacteriologist Amer Saadi Mohammed, MSc Molecular Biology · All rights reserved</div>`;
+  return el;
+}
+async function makePdf(r,when){
+  if(!window.html2canvas||!window.jspdf)throw new Error('مكتبة PDF لم تُحمَّل، تحقق من الإنترنت');
+  const el=buildReport(r,when);document.body.append(el);
+  try{if(document.fonts)await document.fonts.ready;
+    const c=await html2canvas(el,{scale:2,backgroundColor:'#ffffff',useCORS:true});
+    const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'});
+    let w=210,h=c.height*210/c.width;if(h>297){w=w*297/h;h=297}
+    pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',(210-w)/2,0,w,h);
+    return pdf.output('blob');
+  }finally{el.remove()}
+}
+const fname=r=>('نتيجة_'+(r.patient||'')+'_'+r.date).replace(/[^\p{L}\p{N}]+/gu,'_').replace(/_+$/,'')+'.pdf';
+function saveBlob(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+// returns 'shared' | 'downloaded' | false
+async function downloadPdf(r,when,btn){
+  const old=btn.textContent;btn.disabled=true;btn.textContent='جاري إنشاء PDF…';
+  try{const blob=await makePdf(r,when);const name=fname(r);
+    const file=new File([blob],name,{type:'application/pdf'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file],title:name});return 'shared'}
+      catch(e){if(e&&e.name==='AbortError'){setMsg('أُلغيت المشاركة. يمكنك الضغط مرة أخرى.','err');return false}}
+    }
+    saveBlob(blob,name);return 'downloaded'}
+  catch(e){setMsg('تعذّر إنشاء PDF: '+(e&&e.message||''),'err');return false}
+  finally{btn.disabled=false;btn.textContent=old}
+}
+$('pdf').addEventListener('click',async()=>{
+  const r=collect();if(!valid(r))return;ls.set('labStaff',r.staffName);
+  const s=await save(r);
+  const ok=await downloadPdf(r,s.at,$('pdf'));
+  if(!ok){if(!s.ok)setMsg(s.err,'err');return}
+  if(ok==='shared'){setMsg(s.ok?'✓ حُفظت النتيجة في السجل وأُرسل ملف PDF.':'✓ أُرسل ملف PDF، لكن '+s.err+'.',s.ok?'ok':'err');return}
+  $('waOpen').href=waUrl('نتيجة '+(TYPES[r.type]?.ar||'')+' — '+r.patient,settings.phone);
+  $('waOpen').hidden=false;
+  setMsg((s.ok?'✓ حُفظت النتيجة في السجل وحُمِّل ملف PDF. ':'✓ حُمِّل ملف PDF، لكن '+s.err+'. ')+'اضغط «فتح واتساب» وأرفق الملف من التنزيلات.',s.ok?'ok':'err');
+});
+$('f').addEventListener('input',()=>{$('waOpen').hidden=true});$('sendLink').addEventListener('click',onLink);$('send').addEventListener('click',onSend);$('sendAny').addEventListener('click',onSend);
+$('f').addEventListener('input',refresh);$('f').addEventListener('change',refresh);
+$('f').addEventListener('submit',e=>e.preventDefault());
+$('types').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;type=b.dataset.t;
+  for(const x of $('types').children)x.setAttribute('aria-pressed',x.dataset.t===type);drawTests();refresh()});
+$('p_sex').addEventListener('change',()=>{for(const it of TYPES[type].items){if(!it.m)continue;const e=$('r_'+it.k);if(e)e.textContent=refOf(it)}refresh()});
+$('normal').addEventListener('click',()=>{let n=0;
+  for(const it of TYPES[type].items){if(it.h)continue;const el=$('t_'+it.k);if(!el||el.value!=='')continue;
+    const v=it.d!==undefined?it.d:(it.o?it.ok[0]:'');if(v){el.value=v;n++}}
+  refresh();setMsg(n?'✓ عُبّئ '+n+' حقلاً بالقيم الطبيعية.':'لا توجد حقول فارغة لها قيمة طبيعية ثابتة.',n?'ok':'');});
+$('clear').addEventListener('click',()=>{for(const id of['p_name','p_age','p_sex','p_dept','p_note'])$(id).value='';drawTests();refresh();setMsg('');$('p_name').focus()});
+
+document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  for(const x of document.querySelectorAll('nav button'))x.setAttribute('aria-selected',x===b);
+  for(const v of['new','log','set'])$('v-'+v).hidden=v!==b.dataset.v;if(b.dataset.v==='log')drawLog()});
+
+function drawLog(){
+  const q=$('q').value.trim().toLowerCase(),ft=$('fType').value,fd=$('fDate').value;
+  const td=today(),tdRecs=records.filter(r=>r.date===td);
+  $('stats').innerHTML=[['اليوم',tdRecs.length],...Object.entries(TYPES).map(([k,t])=>[t.ar,tdRecs.filter(r=>r.type===k).length])]
+    .map(([l,n])=>`<div><b>${n}</b><span>${esc(l)}${l==='اليوم'?' — هذا الجهاز':' اليوم'}</span></div>`).join('');
+  const rows=records.filter(r=>(!ft||r.type===ft)&&(!fd||r.date===fd)&&(!q||String(r.patient||'').toLowerCase().includes(q)));
+  if(!rows.length){$('list').innerHTML='<div class="empty">'+(records.length?'لا توجد نتائج مطابقة.':'لم تُرسل أي نتيجة من هذا الجهاز بعد. أول نتيجة تُحفظ ستظهر هنا.')+'</div>';return}
+  $('list').innerHTML=rows.map(r=>{const t=TYPES[r.type]||{ar:r.type};const d=new Date(r.at);
+    return `<div class="rec" data-id="${esc(r.id)}"><div class="top"><div><div class="nm">${esc(r.patient)}</div>
+    <div class="meta">${esc(r.dept||'—')} · ${esc(d.toLocaleDateString('en-GB'))} ${esc(d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}))}${r.staffName?' · '+esc(r.staffName):''}</div></div>
+    <span class="tag">${esc(t.ar)}</span></div><div class="body" hidden></div></div>`}).join('');
+}
+$('list').addEventListener('click',async e=>{
+  const rec=e.target.closest('.rec');if(!rec)return;const r=records.find(x=>x.id===rec.dataset.id);if(!r)return;
+  const del=e.target.closest('[data-del]');
+  if(del){if(del.dataset.confirm!=='1'){del.dataset.confirm='1';del.textContent='اضغط مرة أخرى للتأكيد';return}
+    records=records.filter(x=>x.id!==r.id);storeRecs();drawLog();return}
+  const pb=e.target.closest('[data-pdf]');if(pb){downloadPdf(r,r.at,pb).then(ok=>{if(ok)pb.textContent=ok==='shared'?'✓ أُرسل':'✓ حُمِّل'});return}
+  if(e.target.closest('a'))return;
+  const body=rec.querySelector('.body');
+  if(body.hidden){const txt=fmt(r,r.at);
+    body.innerHTML=`<pre class="prev"></pre><div class="actions"><button class="btn wa" data-pdf type="button">إرسال PDF</button><a class="btn wa" target="_blank" rel="noopener" href="${esc(waUrl('نتيجة '+((TYPES[r.type]||{}).ar||'')+' — '+r.patient+'\n'+resultLink(r,r.at),settings.phone))}">إرسال رابط</a><a class="btn ghost" target="_blank" rel="noopener" href="${esc(waUrl(txt,settings.phone))}">إرسال كنص</a>${canEdit?'<button class="btn ghost" data-del type="button">حذف</button>':''}</div>`;
+    body.querySelector('pre').textContent=txt}
+  body.hidden=!body.hidden;
+});
+for(const id of['q','fType','fDate'])$(id).addEventListener('input',drawLog);
+
+$('saveSet').addEventListener('click',async()=>{
+  let p=$('s_phone').value.replace(/\D/g,'');p=/^07\d{9}$/.test(p)?'964'+p.slice(1):p.replace(/^0+/,'');$('s_phone').value=p;
+  ls.set('labPhone',p);settings.phone=p;refresh();
+  $('setMsg').textContent='✓ حُفظ الرقم على هذا الجهاز.';$('setMsg').className='msg ok'
+});
+
+drawTests();refresh();
+
+$('s_phone').value=settings.phone||'';refresh();
+function fitView(){const w=$('vbox').clientWidth,sc=Math.min(1,w/794),el=$('vwrap');el.style.transform='scale('+sc+')';$('vbox').style.height=(el.scrollHeight*sc)+'px'}
+function openViewer(){
+  const h=location.hash;if(!h.startsWith('#r='))return false;
+  let r=null;try{r=JSON.parse(LZString.decompressFromEncodedURIComponent(h.slice(3)))}catch(e){}
+  $('app').hidden=true;$('viewer').hidden=false;
+  if(!r||!Array.isArray(r.results)){$('vMsg').textContent='الرابط غير صالح أو ناقص.';$('vMsg').className='msg err';$('vPdf').hidden=$('vPrint').hidden=true;return true}
+  document.title='نتيجة — '+(r.patient||'');
+  const el=buildReport(r,r.at);$('vwrap').replaceChildren(el);fitView();
+  addEventListener('resize',fitView);if(document.fonts)document.fonts.ready.then(fitView);
+  $('vPrint').onclick=()=>window.print();
+  $('vPdf').onclick=async()=>{const b=$('vPdf'),old=b.textContent;b.disabled=true;b.textContent='جاري إنشاء PDF…';
+    try{const blob=await makePdf(r,r.at),name=fname(r),file=new File([blob],name,{type:'application/pdf'});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});return}catch(e){if(e&&e.name==='AbortError')return}}
+      saveBlob(blob,name)}catch(e){$('vMsg').textContent='تعذّر إنشاء PDF: '+(e&&e.message||'');$('vMsg').className='msg err'}
+    finally{b.disabled=false;b.textContent=old}};
+  return true;
+}
+openViewer();addEventListener('hashchange',()=>{if(!openViewer()){$('viewer').hidden=true;$('app').hidden=false}});
+}
+</script>
+</body>
+</html>
