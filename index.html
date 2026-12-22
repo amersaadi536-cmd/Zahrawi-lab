@@ -145,9 +145,9 @@ footer{font-size:13px;color:var(--mute);direction:ltr;text-align:center;border-t
 <section id="v-set" hidden>
   <h2>إعدادات الإرسال</h2>
   <div class="grid">
-    <div class="full"><label for="s_phone">بريد Gmail لوحدة الطباعة</label><input id="s_phone" type="email" inputmode="email" autocomplete="email" dir="ltr" placeholder="lab.print@gmail.com"></div>
+    <div class="full"><label for="s_phone">بريد Gmail لوحدة الطباعة</label><input id="s_phone" type="email" inputmode="email" autocomplete="email" dir="ltr" placeholder="amersaadimr@gmail.com"></div>
   </div>
-  <p class="note">تُرسل إليه كل النتائج. يُحفظ على هذا الجهاز فقط، فيضبطه كل منتسب مرة واحدة.</p>
+  <p class="note">مثبّت مسبقاً على amersaadimr@gmail.com لكل الموظفين. غيّره هنا فقط إذا أردت الإرسال لبريد آخر من هذا الجهاز.</p>
   <div class="actions"><button class="btn wa" id="saveSet" type="button">حفظ الإعدادات</button></div>
   <div class="msg" id="setMsg" role="status"></div>
 </section>
@@ -242,7 +242,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-const DEFAULT_PHONE='';
+const DEFAULT_PHONE='amersaadimr@gmail.com';
 let type='bio',settings={phone:ls.get('labEmail')||DEFAULT_PHONE},records=[],canEdit=true;
 const loadRecs=()=>{try{records=JSON.parse(ls.get('labRecords')||'[]')}catch(e){records=[]}};
 const storeRecs=()=>{try{localStorage.setItem('labRecords',JSON.stringify(records.slice(0,1000)));return true}catch(e){return false}};
@@ -476,7 +476,7 @@ for(const id of['q','fType','fDate'])$(id).addEventListener('input',drawLog);
 $('saveSet').addEventListener('click',async()=>{
   const p=$('s_phone').value.trim().replace(/\s+/g,'');$('s_phone').value=p;
   if(p&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p)){$('setMsg').textContent='اكتب بريداً صحيحاً مثل lab.print@gmail.com';$('setMsg').className='msg err';return}
-  ls.set('labEmail',p);settings.phone=p;refresh();
+  ls.set('labEmail',p);settings.phone=p||DEFAULT_PHONE;$('s_phone').value=settings.phone;refresh();
   $('setMsg').textContent='✓ حُفظ البريد على هذا الجهاز.';$('setMsg').className='msg ok'
 });
 
