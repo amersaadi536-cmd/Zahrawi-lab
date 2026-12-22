@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#00a86b">
 <title>منصة نتائج المختبر</title>
-<meta name="description" content="A mobile-first Arabic lab results portal for hospital laboratory staff. Staff fill in a result form for biochemistry, blood bank (blood group and crossmatch) or serology and virus tests, save it to a shared log, and download it as a PDF report or send it as text to the printing unit over WhatsApp. The manager sees the full log with counts per test type. Similar to a lab information system or result entry form.">
+<meta name="description" content="A mobile-first Arabic lab results portal for hospital laboratory staff. Staff fill in a result form for biochemistry, blood bank (blood group and crossmatch) or serology and virus tests, save it to a shared log, and download it as a PDF report or send it as text to the printing unit by Gmail. The manager sees the full log with counts per test type. Similar to a lab information system or result entry form.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0f0d,#eaf5ef);--mute:light-dark(#55625b,#9fb3a8);
 --em:#00a86b;--emd:light-dark(#00875a,#1fc489);--pink:light-dark(#ffd6e0,#4a2430);--pinkink:light-dark(#6b0f27,#ffd6e0);
---line:light-dark(#dfe6e2,#1d3a2c);--field:light-dark(#f6f8f7,#0a2018);--wa:#25d366;--bad:light-dark(#c4002f,#ff6b8a)}
+--line:light-dark(#dfe6e2,#1d3a2c);--field:light-dark(#f6f8f7,#0a2018);--wa:#d93025;--bad:light-dark(#c4002f,#ff6b8a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow-x:clip;margin:0}
@@ -49,7 +49,7 @@ input:focus,select:focus,button:focus-visible,a:focus-visible{outline:3px solid 
 .t input[readonly]{background:transparent;border-style:dashed}
 .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 20px;border-radius:14px;font:700 16px/1 inherit;font-family:inherit;text-decoration:none;border:0;cursor:pointer}
-.wa{background:var(--wa);color:#052e16;flex:1 1 220px}
+.wa{background:var(--wa);color:#fff;flex:1 1 220px}
 [hidden]{display:none!important}
 .btn[disabled]{opacity:.6;cursor:wait}
 #rep{position:fixed;left:-10000px;top:0;width:794px;min-height:1123px;background:#fff;color:#000;font:15px/1.5 "IBM Plex Sans Arabic",Tahoma,sans-serif;padding:40px 48px;direction:rtl}
@@ -122,10 +122,9 @@ footer{font-size:13px;color:var(--mute);direction:ltr;text-align:center;border-t
     </div>
     <div class="actions">
       <button type="button" class="btn wa" id="pdf">حفظ وإرسال PDF</button>
-      <a class="btn wa" id="waOpen" href="#" target="_blank" rel="noopener" hidden>فتح واتساب الطباعة لإرفاق الملف</a>
-      <a class="btn ghost" id="send" href="#" target="_blank" rel="noopener">إرسال كنص</a>
-      <a class="btn wa" id="sendLink" href="#" target="_blank" rel="noopener">إرسال رابط النتيجة</a>
-      <a class="btn ghost" id="sendAny" href="#" target="_blank" rel="noopener">نص لمحادثة أخرى</a>
+      <a class="btn wa" id="waOpen" href="#" target="_blank" rel="noopener" hidden>فتح Gmail لإرفاق الملف</a>
+      <a class="btn wa" id="sendLink" href="#" target="_blank" rel="noopener">إرسال رابط النتيجة بالبريد</a>
+      <a class="btn ghost" id="send" href="#" target="_blank" rel="noopener">إرسال كنص بالبريد</a>
       <button type="button" class="btn ghost" id="clear">نموذج جديد</button>
     </div>
     <div class="msg" id="msg" role="status"></div>
@@ -146,9 +145,9 @@ footer{font-size:13px;color:var(--mute);direction:ltr;text-align:center;border-t
 <section id="v-set" hidden>
   <h2>إعدادات الإرسال</h2>
   <div class="grid">
-    <div class="full"><label for="s_phone">رقم واتساب وحدة الطباعة (بالصيغة الدولية)</label><input id="s_phone" inputmode="tel" dir="ltr" placeholder="9647XXXXXXXXX"></div>
+    <div class="full"><label for="s_phone">بريد Gmail لوحدة الطباعة</label><input id="s_phone" type="email" inputmode="email" autocomplete="email" dir="ltr" placeholder="lab.print@gmail.com"></div>
   </div>
-  <p class="note">اكتب الرقم بدون + أو أصفار في البداية، مثل 9647801234567. يُحفظ على هذا الجهاز فقط، فيضبطه كل منتسب مرة واحدة.</p>
+  <p class="note">تُرسل إليه كل النتائج. يُحفظ على هذا الجهاز فقط، فيضبطه كل منتسب مرة واحدة.</p>
   <div class="actions"><button class="btn wa" id="saveSet" type="button">حفظ الإعدادات</button></div>
   <div class="msg" id="setMsg" role="status"></div>
 </section>
@@ -244,7 +243,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const DEFAULT_PHONE='';
-let type='bio',settings={phone:ls.get('labPhone')||DEFAULT_PHONE},records=[],canEdit=true;
+let type='bio',settings={phone:ls.get('labEmail')||DEFAULT_PHONE},records=[],canEdit=true;
 const loadRecs=()=>{try{records=JSON.parse(ls.get('labRecords')||'[]')}catch(e){records=[]}};
 const storeRecs=()=>{try{localStorage.setItem('labRecords',JSON.stringify(records.slice(0,1000)));return true}catch(e){return false}};
 loadRecs();
@@ -307,7 +306,15 @@ function fmt(r,when){
   L.push('━━━━━━━━━━━━');if(r.note)L.push('ملاحظة: '+r.note);if(r.staffName)L.push('الفاحص: '+r.staffName);
   return L.filter((x,i)=>x!==''||L[i+1]?.startsWith('▪️')).join('\n');
 }
-const waUrl=(txt,phone)=>'https://wa.me/'+(phone||'')+'?text='+encodeURIComponent(txt);
+const IS_MOBILE=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+// opens Gmail (app on phones via mailto, web compose on computers) with recipient, subject and body
+function mailUrl(to,subject,body){
+  to=to||'';subject=subject||'';body=String(body||'').replace(/\*/g,'');
+  if(IS_MOBILE)return 'mailto:'+encodeURIComponent(to).replace(/%40/g,'@')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
+  return 'https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(to)+'&su='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
+}
+const TGT=IS_MOBILE?'':' target="_blank"';
+const subj=r=>'نتيجة '+((TYPES[r.type]||{}).ar||'')+' — '+(r.patient||'');
 function autoCalc(){
   const g=k=>parseFloat($('t_'+k)?.value),put=(k,v)=>{const o=$('t_'+k);if(o)o.value=isFinite(v)&&v>0?String(Math.round(v*10)/10):''};
   if($('t_egfr')){const u=g('urea'),c=g('cr'),bun=u/2.14;put('bun',bun);put('bcr',c>0?bun/c:NaN);
@@ -323,8 +330,7 @@ function autoCalc(){
 }
 function refresh(){autoCalc();
   const r=collect(),txt=fmt(r);$('prev').textContent=txt;
-  $('send').href=waUrl(txt,settings.phone);$('sendAny').href=waUrl(txt,'');
-  $('send').textContent=settings.phone?'إرسال كنص':'إرسال كنص لمحادثة';
+  $('send').href=mailUrl(settings.phone,subj(collect()),txt);
 }
 function setMsg(t,c){const m=$('msg');m.textContent=t;m.className='msg '+(c||'')}
 let lastSig='',lastAt=0;
@@ -345,12 +351,12 @@ function onLink(ev){
   const r=collect();if(!valid(r,ev))return;ls.set('labStaff',r.staffName);
   save(r);const at=lastAt||Date.now(),url=resultLink(r,at);
   if(!url||url.startsWith('file:')||url.startsWith('null')){ev.preventDefault();setMsg('رابط النتيجة يعمل بعد رفع الموقع على الإنترنت.','err');return}
-  ev.currentTarget.href=waUrl('نتيجة '+(TYPES[r.type]?.ar||'')+' — '+r.patient+'\n'+url,settings.phone);
-  setMsg('✓ حُفظت النتيجة وفُتح واتساب مع رابطها.','ok');
+  ev.currentTarget.href=mailUrl(settings.phone,subj(r),'افتح الرابط لعرض النتيجة وطباعتها:\n'+url);
+  setMsg('✓ حُفظت النتيجة وفُتح Gmail مع رابطها.'+(settings.phone?'':' اضبط بريد وحدة الطباعة من الإعدادات.'),'ok');
 }
 async function onSend(ev){
   const r=collect();if(!valid(r,ev))return;ls.set('labStaff',r.staffName);
-  const s=await save(r);setMsg(s.ok?'✓ حُفظت النتيجة في السجل وفُتح واتساب.':'فُتح واتساب، لكن '+s.err,s.ok?'ok':'err');
+  const s=await save(r);setMsg(s.ok?'✓ حُفظت النتيجة في السجل وفُتح Gmail.':'فُتح Gmail، لكن '+s.err,s.ok?'ok':'err');
 }
 function buildReport(r,when){
   const t=TYPES[r.type]||{ar:r.type,en:''},d=new Date(when);
@@ -405,11 +411,11 @@ $('pdf').addEventListener('click',async()=>{
   const ok=await downloadPdf(r,s.at,$('pdf'));
   if(!ok){if(!s.ok)setMsg(s.err,'err');return}
   if(ok==='shared'){setMsg(s.ok?'✓ حُفظت النتيجة في السجل وأُرسل ملف PDF.':'✓ أُرسل ملف PDF، لكن '+s.err+'.',s.ok?'ok':'err');return}
-  $('waOpen').href=waUrl('نتيجة '+(TYPES[r.type]?.ar||'')+' — '+r.patient,settings.phone);
+  $('waOpen').href=mailUrl(settings.phone,subj(r),'مرفق ملف نتيجة '+r.patient+'.');
   $('waOpen').hidden=false;
-  setMsg((s.ok?'✓ حُفظت النتيجة في السجل وحُمِّل ملف PDF. ':'✓ حُمِّل ملف PDF، لكن '+s.err+'. ')+'اضغط «فتح واتساب» وأرفق الملف من التنزيلات.',s.ok?'ok':'err');
+  setMsg((s.ok?'✓ حُفظت النتيجة في السجل وحُمِّل ملف PDF. ':'✓ حُمِّل ملف PDF، لكن '+s.err+'. ')+'اضغط «فتح Gmail» وأرفق الملف من التنزيلات.',s.ok?'ok':'err');
 });
-$('f').addEventListener('input',()=>{$('waOpen').hidden=true});$('sendLink').addEventListener('click',onLink);$('send').addEventListener('click',onSend);$('sendAny').addEventListener('click',onSend);
+$('f').addEventListener('input',()=>{$('waOpen').hidden=true});$('sendLink').addEventListener('click',onLink);$('send').addEventListener('click',onSend);
 $('f').addEventListener('input',refresh);$('f').addEventListener('change',refresh);
 $('f').addEventListener('submit',e=>e.preventDefault());
 $('types').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;type=b.dataset.t;
@@ -446,20 +452,22 @@ $('list').addEventListener('click',async e=>{
   if(e.target.closest('a'))return;
   const body=rec.querySelector('.body');
   if(body.hidden){const txt=fmt(r,r.at);
-    body.innerHTML=`<pre class="prev"></pre><div class="actions"><button class="btn wa" data-pdf type="button">إرسال PDF</button><a class="btn wa" target="_blank" rel="noopener" href="${esc(waUrl('نتيجة '+((TYPES[r.type]||{}).ar||'')+' — '+r.patient+'\n'+resultLink(r,r.at),settings.phone))}">إرسال رابط</a><a class="btn ghost" target="_blank" rel="noopener" href="${esc(waUrl(txt,settings.phone))}">إرسال كنص</a>${canEdit?'<button class="btn ghost" data-del type="button">حذف</button>':''}</div>`;
+    body.innerHTML=`<pre class="prev"></pre><div class="actions"><button class="btn wa" data-pdf type="button">إرسال PDF</button><a class="btn wa"${TGT} rel="noopener" href="${esc(mailUrl(settings.phone,subj(r),'افتح الرابط لعرض النتيجة وطباعتها:\n'+resultLink(r,r.at)))}">إرسال رابط</a><a class="btn ghost"${TGT} rel="noopener" href="${esc(mailUrl(settings.phone,subj(r),txt))}">إرسال كنص</a>${canEdit?'<button class="btn ghost" data-del type="button">حذف</button>':''}</div>`;
     body.querySelector('pre').textContent=txt}
   body.hidden=!body.hidden;
 });
 for(const id of['q','fType','fDate'])$(id).addEventListener('input',drawLog);
 
 $('saveSet').addEventListener('click',async()=>{
-  let p=$('s_phone').value.replace(/\D/g,'');p=/^07\d{9}$/.test(p)?'964'+p.slice(1):p.replace(/^0+/,'');$('s_phone').value=p;
-  ls.set('labPhone',p);settings.phone=p;refresh();
-  $('setMsg').textContent='✓ حُفظ الرقم على هذا الجهاز.';$('setMsg').className='msg ok'
+  const p=$('s_phone').value.trim().replace(/\s+/g,'');$('s_phone').value=p;
+  if(p&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p)){$('setMsg').textContent='اكتب بريداً صحيحاً مثل lab.print@gmail.com';$('setMsg').className='msg err';return}
+  ls.set('labEmail',p);settings.phone=p;refresh();
+  $('setMsg').textContent='✓ حُفظ البريد على هذا الجهاز.';$('setMsg').className='msg ok'
 });
 
 drawTests();refresh();
 
+if(IS_MOBILE)for(const id of['send','sendLink','waOpen'])$(id).removeAttribute('target');
 $('s_phone').value=settings.phone||'';refresh();
 function fitView(){const w=$('vbox').clientWidth,sc=Math.min(1,w/794),el=$('vwrap');el.style.transform='scale('+sc+')';$('vbox').style.height=(el.scrollHeight*sc)+'px'}
 function openViewer(){
