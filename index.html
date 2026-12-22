@@ -121,9 +121,9 @@ footer{font-size:13px;color:var(--mute);direction:ltr;text-align:center;border-t
       <div class="full"><label for="p_staff">اسم الفاحص</label><input id="p_staff" placeholder="يُحفظ على هذا الجهاز"></div>
     </div>
     <div class="actions">
-      <button type="button" class="btn wa" id="pdf">حفظ وإرسال PDF</button>
+      <button type="button" class="btn wa" id="pdf">إرسال PDF عبر Gmail</button>
       <a class="btn wa" id="waOpen" href="#" target="_blank" rel="noopener" hidden>فتح Gmail لإرفاق الملف</a>
-      <a class="btn wa" id="sendLink" href="#" target="_blank" rel="noopener">إرسال رابط النتيجة بالبريد</a>
+      <a class="btn ghost" id="sendLink" href="#" target="_blank" rel="noopener">إرسال رابط بدل الملف</a>
       <a class="btn ghost" id="send" href="#" target="_blank" rel="noopener">إرسال كنص بالبريد</a>
       <button type="button" class="btn ghost" id="clear">نموذج جديد</button>
     </div>
@@ -393,29 +393,44 @@ async function makePdf(r,when){
 const fname=r=>('نتيجة_'+(r.patient||'')+'_'+r.date).replace(/[^\p{L}\p{N}]+/gu,'_').replace(/_+$/,'')+'.pdf';
 function saveBlob(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
 // returns 'shared' | 'downloaded' | false
-async function downloadPdf(r,when,btn){
-  const old=btn.textContent;btn.disabled=true;btn.textContent='جاري إنشاء PDF…';
+let ready=null; // {key,file,blob,label} a PDF already made, shared on the next tap (iPhone needs the share inside the tap)
+function shareText(){return settings.phone?'أرسل إلى: '+settings.phone:''}
+async function sharePdfFile(file,btn,setM){
+  try{await navigator.share({files:[file],title:file.name,text:shareText()});return 'shared'}
+  catch(e){if(e&&e.name==='AbortError'){setM('أُلغيت المشاركة. اضغط مرة أخرى لاختيار Gmail.','err');return false}
+    if(e&&e.name==='NotAllowedError')return 'tapAgain';return 'fail'}
+}
+// returns 'shared' | 'downloaded' | 'pending' | false
+async function downloadPdf(r,when,btn,setM){
+  setM=setM||setMsg;const key=JSON.stringify([r,when]);
+  if(ready&&ready.key===key&&ready.btn===btn){const f=ready.file,b=ready.blob,lab=ready.label;btn.textContent=lab;
+    const res=await sharePdfFile(f,btn,setM);if(res==='shared'){ready=null;return 'shared'}
+    if(res===false)return false;ready=null;saveBlob(b,f.name);return 'downloaded'}
+  const old=btn.textContent;btn.disabled=true;btn.textContent='جاري إنشاء PDF…';let label=old;
   try{const blob=await makePdf(r,when);const name=fname(r);
     const file=new File([blob],name,{type:'application/pdf'});
     if(navigator.canShare&&navigator.canShare({files:[file]})){
-      try{await navigator.share({files:[file],title:name});return 'shared'}
-      catch(e){if(e&&e.name==='AbortError'){setMsg('أُلغيت المشاركة. يمكنك الضغط مرة أخرى.','err');return false}}
+      const res=await sharePdfFile(file,btn,setM);
+      if(res==='shared')return 'shared';if(res===false){ready={key,file,blob,btn,label:old};return false}
+      if(res==='tapAgain'){ready={key,file,blob,btn,label:old};label='📎 الملف جاهز — اضغط للإرسال عبر Gmail';
+        setM('الملف جاهز. اضغط الزر مرة أخرى واختر Gmail من القائمة.','ok');return 'pending'}
     }
     saveBlob(blob,name);return 'downloaded'}
-  catch(e){setMsg('تعذّر إنشاء PDF: '+(e&&e.message||''),'err');return false}
-  finally{btn.disabled=false;btn.textContent=old}
+  catch(e){setM('تعذّر إنشاء PDF: '+(e&&e.message||''),'err');return false}
+  finally{btn.disabled=false;btn.textContent=label}
 }
 $('pdf').addEventListener('click',async()=>{
   const r=collect();if(!valid(r))return;ls.set('labStaff',r.staffName);
   const s=await save(r);
   const ok=await downloadPdf(r,s.at,$('pdf'));
+  if(ok==='pending')return;
   if(!ok){if(!s.ok)setMsg(s.err,'err');return}
-  if(ok==='shared'){setMsg(s.ok?'✓ حُفظت النتيجة في السجل وأُرسل ملف PDF.':'✓ أُرسل ملف PDF، لكن '+s.err+'.',s.ok?'ok':'err');return}
+  if(ok==='shared'){setMsg((s.ok?'✓ حُفظت النتيجة في السجل وأُرسل ملف PDF.':'✓ أُرسل ملف PDF، لكن '+s.err+'.')+(settings.phone?' تأكد أن بريد الطباعة مكتوب في خانة «إلى».':''),s.ok?'ok':'err');return}
   $('waOpen').href=mailUrl(settings.phone,subj(r),'مرفق ملف نتيجة '+r.patient+'.');
   $('waOpen').hidden=false;
   setMsg((s.ok?'✓ حُفظت النتيجة في السجل وحُمِّل ملف PDF. ':'✓ حُمِّل ملف PDF، لكن '+s.err+'. ')+'اضغط «فتح Gmail» وأرفق الملف من التنزيلات.',s.ok?'ok':'err');
 });
-$('f').addEventListener('input',()=>{$('waOpen').hidden=true});$('sendLink').addEventListener('click',onLink);$('send').addEventListener('click',onSend);
+$('f').addEventListener('input',()=>{$('waOpen').hidden=true;if(ready&&ready.btn===$('pdf')){$('pdf').textContent=ready.label;ready=null}});$('sendLink').addEventListener('click',onLink);$('send').addEventListener('click',onSend);
 $('f').addEventListener('input',refresh);$('f').addEventListener('change',refresh);
 $('f').addEventListener('submit',e=>e.preventDefault());
 $('types').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;type=b.dataset.t;
@@ -448,7 +463,7 @@ $('list').addEventListener('click',async e=>{
   const del=e.target.closest('[data-del]');
   if(del){if(del.dataset.confirm!=='1'){del.dataset.confirm='1';del.textContent='اضغط مرة أخرى للتأكيد';return}
     records=records.filter(x=>x.id!==r.id);storeRecs();drawLog();return}
-  const pb=e.target.closest('[data-pdf]');if(pb){downloadPdf(r,r.at,pb).then(ok=>{if(ok)pb.textContent=ok==='shared'?'✓ أُرسل':'✓ حُمِّل'});return}
+  const pb=e.target.closest('[data-pdf]');if(pb){downloadPdf(r,r.at,pb).then(ok=>{if(ok==='shared'||ok==='downloaded')pb.textContent=ok==='shared'?'✓ أُرسل':'✓ حُمِّل'});return}
   if(e.target.closest('a'))return;
   const body=rec.querySelector('.body');
   if(body.hidden){const txt=fmt(r,r.at);
@@ -479,11 +494,7 @@ function openViewer(){
   const el=buildReport(r,r.at);$('vwrap').replaceChildren(el);fitView();
   addEventListener('resize',fitView);if(document.fonts)document.fonts.ready.then(fitView);
   $('vPrint').onclick=()=>window.print();
-  $('vPdf').onclick=async()=>{const b=$('vPdf'),old=b.textContent;b.disabled=true;b.textContent='جاري إنشاء PDF…';
-    try{const blob=await makePdf(r,r.at),name=fname(r),file=new File([blob],name,{type:'application/pdf'});
-      if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});return}catch(e){if(e&&e.name==='AbortError')return}}
-      saveBlob(blob,name)}catch(e){$('vMsg').textContent='تعذّر إنشاء PDF: '+(e&&e.message||'');$('vMsg').className='msg err'}
-    finally{b.disabled=false;b.textContent=old}};
+  $('vPdf').onclick=()=>downloadPdf(r,r.at,$('vPdf'),(t,c)=>{$('vMsg').textContent=t;$('vMsg').className='msg '+(c||'')});
   return true;
 }
 openViewer();addEventListener('hashchange',()=>{if(!openViewer()){$('viewer').hidden=true;$('app').hidden=false}});
