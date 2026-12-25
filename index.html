@@ -385,6 +385,8 @@ async function makePdf(r,when){
   try{if(document.fonts)await document.fonts.ready;
     const c=await html2canvas(el,{scale:2,backgroundColor:'#ffffff',useCORS:true});
     const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'});
+    // read by برنامج استلام النتائج to count results, tubes and syringes per unit; not visible on the sheet
+    try{pdf.setProperties({title:'نتيجة '+((TYPES[r.type]||{}).ar||''),keywords:['ZLAB1',r.type,...(r.results||[]).filter(x=>!x.auto).map(x=>String(x.l).replace(/\|/g,'/'))].join('|')})}catch(e){}
     let w=210,h=c.height*210/c.width;if(h>297){w=w*297/h;h=297}
     pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',(210-w)/2,0,w,h);
     return pdf.output('blob');
