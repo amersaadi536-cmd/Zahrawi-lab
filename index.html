@@ -114,7 +114,7 @@ footer{font-size:13px;color:var(--mute);direction:ltr;text-align:center;border-t
   <div class="types" id="types"></div>
   <form id="f" autocomplete="off">
     <div class="grid">
-      <div class="full"><label for="p_name">اسم المريض</label><input id="p_name" required></div>
+      <div class="full"><label for="p_name">اسم المريض الرباعي</label><input id="p_name" required></div>
       <div><label for="p_age">العمر</label><input id="p_age" inputmode="numeric"></div>
       <div><label for="p_sex">الجنس</label><select id="p_sex"><option value="">—</option><option>ذكر</option><option>أنثى</option></select></div>
       <div class="full"><label for="p_dept">القسم</label><select id="p_dept"></select></div>
@@ -390,7 +390,7 @@ async function makePdf(r,when){
     const c=await html2canvas(el,{scale:2,backgroundColor:'#ffffff',useCORS:true});
     const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'});
     // read by برنامج استلام النتائج to count results, tubes and syringes per unit; not visible on the sheet
-    try{pdf.setProperties({title:'نتيجة '+((TYPES[r.type]||{}).ar||''),keywords:['ZLAB1',r.type,...(r.results||[]).filter(x=>!x.auto).map(x=>String(x.l).replace(/\|/g,'/'))].join('|')})}catch(e){}
+    try{pdf.setProperties({subject:JSON.stringify({n:r.patient||'',a:r.age||'',s:r.sex||'',d:r.dept||''}),title:'نتيجة '+((TYPES[r.type]||{}).ar||''),keywords:['ZLAB1',r.type,...(r.results||[]).filter(x=>!x.auto).map(x=>String(x.l).replace(/\|/g,'/'))].join('|')})}catch(e){}
     let w=210,h=c.height*210/c.width;if(h>297){w=w*297/h;h=297}
     pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',(210-w)/2,0,w,h);
     return pdf.output('blob');
