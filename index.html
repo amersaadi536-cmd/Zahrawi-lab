@@ -118,6 +118,7 @@ footer{font-size:13px;color:var(--mute);direction:ltr;text-align:center;border-t
       <div><label for="p_age">العمر</label><input id="p_age" inputmode="numeric"></div>
       <div><label for="p_sex">الجنس</label><select id="p_sex"><option value="">—</option><option>ذكر</option><option>أنثى</option></select></div>
       <div class="full"><label for="p_dept">القسم</label><select id="p_dept"></select></div>
+      <div class="full"><label for="p_to">الجهة المستلمة (اختياري)</label><input id="p_to" list="toList"><datalist id="toList"></datalist></div>
     </div>
     <div class="sec"><div class="sech"><h3 id="secTitle"></h3><button type="button" class="btn norm" id="normal">تعبئة القيم الطبيعية</button></div><p class="note" id="normNote" style="color:inherit;margin:0 0 10px">تملأ الحقول الفارغة فقط، ثم غيّر الحقول غير الطبيعية واترك الفحوص غير المطلوبة فارغة.</p><div class="tests" id="tests"></div></div>
     <div class="grid">
@@ -252,6 +253,7 @@ const loadRecs=()=>{try{records=JSON.parse(ls.get('labRecords')||'[]')}catch(e){
 const storeRecs=()=>{try{localStorage.setItem('labRecords',JSON.stringify(records.slice(0,1000)));return true}catch(e){return false}};
 loadRecs();
 
+$('toList').innerHTML=['وحدة سحب دم الاستشارية','وحدة سحب دم الردهات',...DEPTS].map(d=>`<option value="${esc(d)}">`).join('');
 $('p_dept').innerHTML='<option value="">—</option>'+DEPTS.map(d=>`<option>${esc(d)}</option>`).join('');
 $('types').innerHTML=Object.entries(TYPES).map(([k,t])=>`<button type="button" data-t="${k}" aria-pressed="${k===type}">${t.ar}<small>${t.en}</small></button>`).join('');
 $('fType').innerHTML+=Object.entries(TYPES).map(([k,t])=>`<option value="${k}">${t.ar}</option>`).join('');
@@ -296,13 +298,14 @@ function collect(){
       if((!nx||nx.g!==it.g)){if(!gAny)res.push({k:it.g,l:'Crystals',v:'Nil',u:'',r:'',f:'',h:hd,auto:1});gAny=false}}
   }
   if(res.every(x=>x.auto))res.length=0;
-  return{type,patient:$('p_name').value.trim(),age:$('p_age').value.trim(),sex:$('p_sex').value,dept:$('p_dept').value,note:$('p_note').value.trim(),staffName:$('p_staff').value.trim(),results:res,date:today()};
+  return{type,patient:$('p_name').value.trim(),age:$('p_age').value.trim(),sex:$('p_sex').value,dept:$('p_dept').value,to:$('p_to').value.trim(),note:$('p_note').value.trim(),staffName:$('p_staff').value.trim(),results:res,date:today()};
 }
 function fmt(r,when){
   const t=TYPES[r.type]||{ar:r.type,en:''};const d=new Date(when||Date.now());
   const L=['*مستشفى الزهراوي الجراحي — شعبة المختبرات*','*'+t.ar+' | '+t.en+'*','',
    'الاسم: '+r.patient,(r.age?'العمر: '+r.age+'   ':'')+(r.sex?'الجنس: '+r.sex:''),
    r.dept?'القسم: '+r.dept:'',
+   r.to?'الجهة المستلمة: '+r.to:'',
    'التاريخ: '+d.toLocaleDateString('en-GB')+'  '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}),
    '━━━━━━━━━━━━'];
   let ph='';
@@ -375,7 +378,7 @@ function buildReport(r,when){
   <div class="ti">${esc(t.ar)}<small>${esc(t.en)}</small></div>
   <div class="pi"><div style="grid-column:1/-1">اسم المريض: <b>${esc(r.patient)}</b></div>
   <div>العمر: ${esc(r.age||'—')}</div><div>الجنس: ${esc(r.sex||'—')}</div>
-  <div>القسم: ${esc(r.dept||'—')}</div><div>التاريخ: <span dir="ltr">${esc(d.toLocaleDateString('en-GB'))} ${esc(d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}))}</span></div></div>
+  <div>القسم: ${esc(r.dept||'—')}</div><div>التاريخ: <span dir="ltr">${esc(d.toLocaleDateString('en-GB'))} ${esc(d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}))}</span></div>${r.to?`<div style="grid-column:1/-1">الجهة المستلمة: ${esc(r.to)}</div>`:''}</div>
   <table><thead><tr><th>Test</th><th>Result</th><th>Unit</th><th>Normal Range</th></tr></thead><tbody>${rows}</tbody></table>
   ${r.results.some(x=>x.f)?'<p style="font-size:13px;color:#555;margin:6px 0 0">* نتيجة غير طبيعية &nbsp;·&nbsp; ↑ أعلى من الطبيعي &nbsp;·&nbsp; ↓ أقل من الطبيعي</p>':''}
   ${r.note?`<p><b>ملاحظة:</b> ${esc(r.note)}</p>`:''}
@@ -390,7 +393,7 @@ async function makePdf(r,when){
     const c=await html2canvas(el,{scale:2,backgroundColor:'#ffffff',useCORS:true});
     const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'});
     // read by برنامج استلام النتائج to count results, tubes and syringes per unit; not visible on the sheet
-    try{pdf.setProperties({subject:JSON.stringify({n:r.patient||'',a:r.age||'',s:r.sex||'',d:r.dept||''}),title:'نتيجة '+((TYPES[r.type]||{}).ar||''),keywords:['ZLAB1',r.type,...(r.results||[]).filter(x=>!x.auto).map(x=>String(x.l).replace(/\|/g,'/'))].join('|')})}catch(e){}
+    try{pdf.setProperties({subject:JSON.stringify({n:r.patient||'',a:r.age||'',s:r.sex||'',d:r.dept||'',t:r.to||''}),title:'نتيجة '+((TYPES[r.type]||{}).ar||''),keywords:['ZLAB1',r.type,...(r.results||[]).filter(x=>!x.auto).map(x=>String(x.l).replace(/\|/g,'/'))].join('|')})}catch(e){}
     let w=210,h=c.height*210/c.width;if(h>297){w=w*297/h;h=297}
     pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',(210-w)/2,0,w,h);
     return pdf.output('blob');
@@ -446,7 +449,7 @@ $('normal').addEventListener('click',()=>{let n=0;
   for(const it of TYPES[type].items){if(it.h)continue;const el=$('t_'+it.k);if(!el||el.value!=='')continue;
     const v=it.d!==undefined?it.d:(it.o?it.ok[0]:'');if(v){el.value=v;n++}}
   refresh();setMsg(n?'✓ عُبّئ '+n+' حقلاً بالقيم الطبيعية.':'لا توجد حقول فارغة لها قيمة طبيعية ثابتة.',n?'ok':'');});
-$('clear').addEventListener('click',()=>{for(const id of['p_name','p_age','p_sex','p_dept','p_note'])$(id).value='';drawTests();refresh();setMsg('');$('p_name').focus()});
+$('clear').addEventListener('click',()=>{for(const id of['p_name','p_age','p_sex','p_dept','p_to','p_note'])$(id).value='';drawTests();refresh();setMsg('');$('p_name').focus()});
 
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   for(const x of document.querySelectorAll('nav button'))x.setAttribute('aria-selected',x===b);
