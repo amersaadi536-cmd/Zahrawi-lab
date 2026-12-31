@@ -229,7 +229,7 @@ const TYPES={
   H('Typhoid IgG / IgM'),S('tyg','Typhoid IgG',NP,0,'Negative'),S('tym','Typhoid IgM',NP,0,'Negative'),
   H('Other'),S('hp','H. pylori Ab',NP,0,'Negative'),S('hcg','Pregnancy Test (hCG)',NP,['Negative','Positive']),
   S('trop','Troponin I',NP,0,'Negative')]},
- gse:{ar:'فحص الخروج العام',en:'G.S.E',tap:1,items:[
+ gse:{ar:'General Stool Examination',mail:'General Stool Examination (وحدة الطفيليات)',en:'G.S.E',tap:1,items:[
   H('Macroscopic'),S('scol','Color',['Brown','Yellow','Green','Black','Reddish'],['Brown','Yellow']),
   S('scon','Consistency',['Formed','Semi-formed','Soft','Loose','Watery'],['Formed','Semi-formed','Soft']),
   S('smuc','Mucus',['Nil','+','++','+++']),S('sbld','Blood',['Nil','+','++','+++']),
@@ -239,7 +239,7 @@ const TYPES={
   S('sova','Ova',['Not seen','A. lumbricoides','H. nana','E. vermicularis','T. trichiura','Hookworm','T. saginata']),
   S('smon','Monilia',SEEN),S('sfat','Fat droplets',SEEN),S('sund','Undigested food',SEEN),
   H('Other'),{...S('shpa','H. pylori Ag (stool)',NP,0,'Negative'),d:''}]},
- gue:{ar:'فحص الإدرار العام',en:'G.U.E',tap:1,items:[
+ gue:{ar:'General Urine Examination',mail:'General Urine Examination (وحدة الطفيليات)',en:'G.U.E',tap:1,items:[
   H('Physical'),S('ucol','Color',['Yellow','Pale yellow','Amber','Reddish','Dark brown'],['Yellow','Pale yellow','Amber']),
   S('uapp','Appearance',['Clear','Slightly turbid','Turbid'],['Clear']),S('urea_','Reaction',['Acidic','Neutral','Alkaline'],['Acidic','Neutral']),
   {...S('usg','Specific gravity',['1.000','1.005','1.010','1.015','1.020','1.025','1.030'],['1.005','1.010','1.015','1.020','1.025','1.030'],'1.005–1.030'),d:'1.020'},
@@ -348,7 +348,7 @@ function nameParts(v){
 const name3=v=>nameParts(v).slice(0,3).join(' ');
 function fmt(r,when){
   const t=TYPES[r.type]||{ar:r.type,en:''};const d=new Date(when||Date.now());
-  const L=['*مستشفى الزهراوي الجراحي — شعبة المختبرات*','*'+t.ar+' | '+t.en+'*','',
+  const L=['*مستشفى الزهراوي الجراحي — شعبة المختبرات*','*'+(t.mail||t.ar)+' | '+t.en+'*','',
    'الاسم: '+r.patient,(r.age?'العمر: '+r.age+'   ':'')+(r.sex?'الجنس: '+r.sex:''),
    r.dept?'القسم: '+r.dept:'',
    'التاريخ: '+d.toLocaleDateString('en-GB')+'  '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}),
@@ -366,7 +366,7 @@ function mailUrl(to,subject,body){
   return 'https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(to)+'&su='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
 }
 const TGT=IS_MOBILE?'':' target="_blank"';
-const subj=r=>'نتيجة '+((TYPES[r.type]||{}).ar||'')+' — '+(r.patient||'');
+const subj=r=>'نتيجة '+((TYPES[r.type]||{}).mail||(TYPES[r.type]||{}).ar||'')+' — '+(r.patient||'');
 function autoCalc(){
   const g=k=>parseFloat($('t_'+k)?.value),put=(k,v)=>{const o=$('t_'+k);if(o)o.value=isFinite(v)&&v>0?String(Math.round(v*10)/10):''};
   if($('t_egfr')){const u=g('urea'),c=g('cr'),bun=u/2.14;put('bun',bun);put('bcr',c>0?bun/c:NaN);
