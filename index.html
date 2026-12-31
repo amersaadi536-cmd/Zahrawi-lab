@@ -117,7 +117,7 @@ footer{font-size:13px;color:var(--mute);direction:ltr;text-align:center;border-t
   <div class="types" id="types"></div>
   <form id="f" autocomplete="off">
     <div class="grid">
-      <div class="full"><label for="p_name">اسم المريض الرباعي</label><input id="p_name" required></div>
+      <div class="full"><label for="p_name">اسم المريض الثلاثي</label><input id="p_name" required placeholder="الاسم واسم الأب واسم الجد" aria-describedby="p_hint"><small id="p_hint" role="status" style="display:block;min-height:1.4em;color:#8a5300"></small></div>
       <div><label for="p_age">العمر</label><input id="p_age" inputmode="numeric"></div>
       <div><label for="p_sex">الجنس</label><select id="p_sex"><option value="">—</option><option>ذكر</option><option>أنثى</option></select></div>
       <div class="full"><label for="p_dept">القسم</label><select id="p_dept"></select></div>
@@ -301,8 +301,18 @@ function collect(){
       if((!nx||nx.g!==it.g)){if(!gAny)res.push({k:it.g,l:'Crystals',v:'Nil',u:'',r:'',f:'',h:hd,auto:1});gAny=false}}
   }
   if(res.every(x=>x.auto))res.length=0;
-  return{type,patient:$('p_name').value.trim(),age:$('p_age').value.trim(),sex:$('p_sex').value,dept:$('p_dept').value,note:$('p_note').value.trim(),staffName:$('p_staff').value.trim(),results:res,date:today()};
+  return{type,patient:name3($('p_name').value),age:$('p_age').value.trim(),sex:$('p_sex').value,dept:$('p_dept').value,note:$('p_note').value.trim(),staffName:$('p_staff').value.trim(),results:res,date:today()};
 }
+// three-part name only; عبد الله, أبو الحسن and نور الدين each count as one part
+const nmz=w=>w.replace(/[\u064B-\u0652ـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي');
+function nameParts(v){
+  const w=String(v||'').trim().split(/\s+/).filter(Boolean),o=[];
+  for(let i=0;i<w.length;i++){
+    if(['عبد','ابو','ام','بن','بنت','ال'].includes(nmz(w[i]))&&i+1<w.length){o.push(w[i]+' '+w[++i]);continue}
+    if(o.length&&['الدين','الله','الزهراء','الحسن','الحسين','الهدي'].includes(nmz(w[i]))){o[o.length-1]+=' '+w[i];continue}
+    o.push(w[i])}
+  return o}
+const name3=v=>nameParts(v).slice(0,3).join(' ');
 function fmt(r,when){
   const t=TYPES[r.type]||{ar:r.type,en:''};const d=new Date(when||Date.now());
   const L=['*مستشفى الزهراوي الجراحي — شعبة المختبرات*','*'+t.ar+' | '+t.en+'*','',
@@ -451,7 +461,10 @@ $('normal').addEventListener('click',()=>{let n=0;
   for(const it of TYPES[type].items){if(it.h)continue;const el=$('t_'+it.k);if(!el||el.value!=='')continue;
     const v=it.d!==undefined?it.d:(it.o?it.ok[0]:'');if(v){el.value=v;n++}}
   refresh();setMsg(n?'✓ عُبّئ '+n+' حقلاً بالقيم الطبيعية.':'لا توجد حقول فارغة لها قيمة طبيعية ثابتة.',n?'ok':'');});
-$('clear').addEventListener('click',()=>{for(const id of['p_name','p_age','p_sex','p_dept','p_note'])$(id).value='';drawTests();refresh();setMsg('');$('p_name').focus()});
+$('p_name').addEventListener('change',()=>{const n=nameParts($('p_name').value).length,h=$('p_hint');
+  if(n>3)$('p_name').value=name3($('p_name').value);
+  h.textContent=n>3?'يُكتب الاسم الثلاثي فقط، فحُذف ما بعده.':n&&n<3?'الاسم غير ثلاثي. أكمله إذا كان معروفاً.':'';refresh()});
+$('clear').addEventListener('click',()=>{$('p_hint').textContent='';for(const id of['p_name','p_age','p_sex','p_dept','p_note'])$(id).value='';drawTests();refresh();setMsg('');$('p_name').focus()});
 
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   for(const x of document.querySelectorAll('nav button'))x.setAttribute('aria-selected',x===b);
