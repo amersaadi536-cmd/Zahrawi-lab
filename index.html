@@ -67,6 +67,7 @@ input:focus,select:focus,button:focus-visible,a:focus-visible{outline:3px solid 
 #rep td{padding:6px 10px;border-bottom:1px solid #dde5e1}
 #rep tr.sh td{background:#ffe3ea;font-weight:700;color:#6b0f27}
 #rep td.ab{color:#c4002f;font-weight:700}
+#rep .mk{display:inline-block;width:8px;height:8px;background:#c4002f;transform:rotate(45deg);margin:0 5px 1px}
 #rep .ft{margin-top:28px;display:flex;justify-content:space-between;font-size:14px}
 #rep .stw{text-align:center;font-size:13px;color:#444;margin-bottom:56px}
 #rep .stamp{margin-top:8px;border:3px double #1f4e9e;border-radius:10px;color:#1f4e9e;padding:8px 18px;min-width:230px;transform:rotate(-3deg);line-height:1.6}
@@ -183,11 +184,10 @@ const NS=(k,l,u,m,f)=>({k,l,u,m,f});
 const S=(k,l,o,ok,r)=>({k,l,o,ok:ok||[o[0]],r});
 const T=(k,l,u,r,d)=>({k,l,t:1,u,r,d});
 const H=h=>({h});
-// urine cells per high power field, and casts per low power field
+// urine and stool cells per high power field, and casts per low power field
 const HPF=['0','0-1','1-2','2-4','4-6','6-8','8-10','10-15','15-20','20-30','+','++','+++'];
 const LPF=['0-1','1-2','2-5','5-10','+','++','+++'];
 const CASTS=['Hyaline casts','Granular casts','RBC casts','WBC casts','Epithelial casts','Waxy casts','Fatty casts'];
-const CNT=['Nil','1-2','2-4','4-6','6-8','+','++','+++'];
 const WID=['Negative','1/20','1/40','1/80','1/160','1/320','1/640'];
 const WOK=['Negative','1/20','1/40','1/80'];
 // the unit that hands over the result, stamped on its sheet
@@ -229,11 +229,11 @@ const TYPES={
   H('Typhoid IgG / IgM'),S('tyg','Typhoid IgG',NP,0,'Negative'),S('tym','Typhoid IgM',NP,0,'Negative'),
   H('Other'),S('hp','H. pylori Ab',NP,0,'Negative'),S('hcg','Pregnancy Test (hCG)',NP,['Negative','Positive']),
   S('trop','Troponin I',NP,0,'Negative')]},
- gse:{ar:'فحص الخروج العام',en:'G.S.E',items:[
+ gse:{ar:'فحص الخروج العام',en:'G.S.E',tap:1,items:[
   H('Macroscopic'),S('scol','Color',['Brown','Yellow','Green','Black','Reddish'],['Brown','Yellow']),
   S('scon','Consistency',['Formed','Semi-formed','Soft','Loose','Watery'],['Formed','Semi-formed','Soft']),
   S('smuc','Mucus',['Nil','+','++','+++']),S('sbld','Blood',['Nil','+','++','+++']),
-  H('Microscopic'),{...S('spus','Pus cells',CNT,['Nil','1-2'],'0–2'),u:'/HPF',d:'1-2'},{...S('srbc','RBCs',CNT,['Nil'],'Nil'),u:'/HPF',d:'Nil'},
+  H('Microscopic'),{...S('spus','Pus cells',HPF,['0','0-1','1-2'],'0–2'),u:'/HPF',d:'1-2'},{...S('srbc','RBCs',HPF,['0'],'0'),u:'/HPF',d:'0'},
   S('scys','Cyst',['Not seen','E. histolytica','G. lamblia','E. coli']),
   S('stro','Trophozoite',['Not seen','E. histolytica','G. lamblia']),
   S('sova','Ova',['Not seen','A. lumbricoides','H. nana','E. vermicularis','T. trichiura','Hookworm','T. saginata']),
@@ -248,7 +248,7 @@ const TYPES={
   S('uepi','Epithelial cells',['Few','+','++','+++'],['Few','+']),
   S('umuc','Mucus threads',['Nil','Few','+','++','+++'],['Nil','Few']),
   {...S('uspe','Spermatozoa',['Nil','Few','+','++','+++'],['Nil','Few','+','++','+++']),d:''},
-  ...['Amorphous urate','Uric acid crystals','Ca. oxalate crystals','Amorphous phosphate','Triple phosphate crystals'].map((c,i)=>({...S('ucr'+i,c,['+','++','+++'],[],'Nil'),d:'',g:'cry',p:'cry'})),
+  ...['Amorphous urate','Uric acid crystals','Ca. oxalate crystals','Amorphous phosphate','Triple phosphate crystals'].map((c,i)=>({...S('ucr'+i,c,['Nil','+','++','+++'],['Nil'],'Nil'),g:'cry'})),
   {...S('ucas','Casts',['Nil'],0,'Nil'),pick:1},
   // a few hyaline casts are normal; every other cast is not
   ...CASTS.map((c,i)=>({...S('uca'+i,c,LPF,i?[]:['0-1','1-2'],i?'Nil':'0–2'),u:'/LPF',d:'',p:'ucas'})),
@@ -291,25 +291,25 @@ function drawTests(){
     else if(it.t)ctl=`<input id="${id}" dir="ltr"${it.dl?' list="cnt" placeholder="عدد أو درجة"':''}>`;
     else ctl=`<input id="${id}" inputmode="decimal"${it.ro?' readonly placeholder="يُحسب تلقائياً" tabindex="-1"':''}>`;
     if(t.tap&&it.o){ // one tap instead of a list
-      const kids=k=>t.items.filter(x=>x.p===k),first=it.p==='cry'&&kids('cry')[0]===it;
-      const pick=(k,l,ref)=>`<div class="t tap"><label>${l}<span>${ref}</span></label><div class="chips" role="group" aria-label="${l}" data-pick="${k}"><button type="button" data-n>Nil</button>${kids(k).map(x=>`<button type="button" data-k="${x.k}">${x.l.replace(/ (crystals|casts)$/,'')}</button>`).join('')}</div></div>`;
+      const kids=k=>t.items.filter(x=>x.p===k);
+      const pick=(k,l,ref)=>`<div class="t tap"><label>${l}<span>${ref}</span></label><div class="chips" role="group" aria-label="${l}" data-pick="${k}"><button type="button" data-n>Nil</button>${kids(k).map(x=>`<button type="button" data-k="${x.k}">${x.l.replace(/ casts$/,'')}</button>`).join('')}</div></div>`;
       const sel=ctl.replace('<select','<select hidden tabindex="-1"');
       if(it.pick)return sel+`<i id="w_${it.k}" hidden></i>`+pick(it.k,it.l,'Nil');
-      return (first?pick('cry','Crystals','Nil'):'')+`<div class="t tap${it.p?' kid':''}" id="w_${it.k}"><label>${it.l}${ref?`<span id="r_${it.k}">${ref}</span>`:''}</label>${sel}<div class="chips" role="group" aria-label="${it.l}" data-for="${it.k}">${it.o.map(o=>`<button type="button">${o}</button>`).join('')}</div></div>`}
+      return `<div class="t tap${it.p?' kid':''}" id="w_${it.k}"><label>${it.l}${ref?`<span id="r_${it.k}">${ref}</span>`:''}</label>${sel}<div class="chips" role="group" aria-label="${it.l}" data-for="${it.k}">${it.o.map(o=>`<button type="button">${o}</button>`).join('')}</div></div>`}
     return `<div class="t" id="w_${it.k}"><label for="${id}">${it.l}${ref?`<span id="r_${it.k}">${ref}</span>`:''}</label>${ctl}</div>`}).join('');
 }
-// buttons follow the values; a crystal or cast row is shown only after its type is chosen
+// buttons follow the values; a cast row is shown only after its type is chosen
 function paint(){
   const t=TYPES[type];if(!t.tap)return;const val=k=>$('t_'+k).value,on=(b,x)=>b.setAttribute('aria-pressed',!!x);
   for(const c of document.querySelectorAll('#tests [data-for]')){const v=val(c.dataset.for);for(const b of c.children)on(b,b.textContent===v);if(c.parentNode.classList.contains('kid'))c.parentNode.hidden=v===''}
-  for(const c of document.querySelectorAll('#tests [data-pick]')){let any=false;for(const b of c.querySelectorAll('[data-k]')){const x=val(b.dataset.k)!=='';any=any||x;on(b,x)}
-    on(c.querySelector('[data-n]'),c.dataset.pick==='cry'?!any:val('ucas')==='Nil')}
+  for(const c of document.querySelectorAll('#tests [data-pick]')){for(const b of c.querySelectorAll('[data-k]'))on(b,val(b.dataset.k)!=='');
+    on(c.querySelector('[data-n]'),val(c.dataset.pick)==='Nil')}
 }
 $('tests').addEventListener('click',e=>{const b=e.target.closest('.chips button');if(!b)return;const c=b.parentNode,set=(k,v)=>$('t_'+k).value=v;
   if(c.dataset.for){const s=$('t_'+c.dataset.for);s.value=s.value===b.textContent?'':b.textContent}
   else{const kids=TYPES[type].items.filter(x=>x.p===c.dataset.pick);
-    if(b.dataset.k){const s=$('t_'+b.dataset.k);s.value=s.value===''?s.options[1].value:'';if(c.dataset.pick==='ucas'&&s.value)set('ucas','')}
-    else{const was=b.getAttribute('aria-pressed')==='true';for(const x of kids)set(x.k,'');if(c.dataset.pick==='ucas')set('ucas',was?'':'Nil')}}
+    if(b.dataset.k){const s=$('t_'+b.dataset.k);s.value=s.value===''?s.options[1].value:'';if(s.value)set(c.dataset.pick,'')}
+    else{const was=b.getAttribute('aria-pressed')==='true';for(const x of kids)set(x.k,'');set(c.dataset.pick,was?'':'Nil')}}
   $('f').dispatchEvent(new Event('input'))});
 function flag(it,v){
   if(v==='')return '';
@@ -415,7 +415,7 @@ function buildReport(r,when){
   let rows='',ph='';
   for(const x of r.results){
     if(x.h&&x.h!==ph){rows+=`<tr class="sh"><td colspan="4">${esc(x.h)}</td></tr>`;ph=x.h}
-    const fl=x.f?(x.f==='H'?' ↑':x.f==='L'?' ↓':' *'):'';
+    const fl=x.f?(x.f==='H'?' ↑':x.f==='L'?' ↓':' <i class="mk"></i>'):'';
     rows+=`<tr><td>${esc(x.l)}</td><td class="${x.f?'ab':''}">${esc(x.v)}${fl}</td><td>${esc(x.u)}</td><td>${esc(x.r)}</td></tr>`;
   }
   const el=document.createElement('div');el.id='rep';
@@ -425,7 +425,7 @@ function buildReport(r,when){
   <div>العمر: ${esc(r.age||'—')}</div><div>الجنس: ${esc(r.sex||'—')}</div>
   <div>القسم: ${esc(r.dept||'—')}</div><div>التاريخ: <span dir="ltr">${esc(d.toLocaleDateString('en-GB'))} ${esc(d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}))}</span></div></div>
   <table><thead><tr><th>Test</th><th>Result</th><th>Unit</th><th>Normal Range</th></tr></thead><tbody>${rows}</tbody></table>
-  ${r.results.some(x=>x.f)?'<p style="font-size:13px;color:#555;margin:6px 0 0">* نتيجة غير طبيعية &nbsp;·&nbsp; ↑ أعلى من الطبيعي &nbsp;·&nbsp; ↓ أقل من الطبيعي</p>':''}
+  ${r.results.some(x=>x.f)?'<p style="font-size:13px;color:#555;margin:6px 0 0"><i class="mk"></i> نتيجة غير طبيعية &nbsp;·&nbsp; ↑ أعلى من الطبيعي &nbsp;·&nbsp; ↓ أقل من الطبيعي</p>':''}
   ${r.note?`<p><b>ملاحظة:</b> ${esc(r.note)}</p>`:''}
   <div class="ft"><div>الفاحص: ${esc(r.staffName||'')}</div><div class="stw">ختم الجهة المسلِّمة<div class="stamp"><span>مستشفى الزهراوي الجراحي</span><b>${esc(GIVER[r.type]||'شعبة المختبرات')}</b><span>شعبة المختبرات · ${esc(d.toLocaleDateString('en-GB'))}</span></div></div></div>
   <div class="cp">Specialist Bacteriologist Amer Saadi Mohammed, MSc Molecular Biology · All rights reserved</div>`;
