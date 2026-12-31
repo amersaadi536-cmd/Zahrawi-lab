@@ -49,7 +49,7 @@ input:focus,select:focus,button:focus-visible,a:focus-visible{outline:3px solid 
 .t label span{font-weight:400;opacity:.8;font-size:13px}
 .t.hi input,.t.hi select{border-color:var(--bad);color:var(--bad);font-weight:700}
 .t input,.t select{direction:ltr;text-align:left}
-.tap{grid-column:1/-1}.tap label{font-size:15px}.chips{display:flex;flex-wrap:wrap;gap:7px;direction:ltr}.chips button{min-width:48px;min-height:46px;padding:0 13px;border:1.5px solid var(--line);border-radius:12px;background:var(--field);color:var(--ink);font:600 16px inherit;font-family:inherit;cursor:pointer;touch-action:manipulation}.chips button[aria-pressed=true]{background:var(--emd);border-color:var(--emd);color:light-dark(#fff,#00150c)}.hi .chips button[aria-pressed=true]{background:var(--bad);border-color:var(--bad)}.kid{border-inline-start:4px solid var(--pinkink);padding-inline-start:10px}
+.tap{grid-column:1/-1}.tap label{font-size:15px}.chips{display:flex;flex-wrap:wrap;gap:7px;direction:ltr}.chips button{min-width:48px;min-height:46px;padding:0 13px;border:1.5px solid var(--line);border-radius:12px;background:var(--field);color:var(--ink);font:600 16px inherit;font-family:inherit;cursor:pointer;touch-action:manipulation}.chips button[aria-pressed=true]{background:var(--emd);border-color:var(--emd);color:light-dark(#fff,#00150c)}.hi .chips button[aria-pressed=true]{background:var(--bad);border-color:var(--bad)}.chips.two{display:grid;grid-template-columns:1fr 1fr}.chips.two button{min-height:52px}.chips.four{display:grid;grid-template-columns:repeat(4,1fr)}.chips.four button{min-height:56px;font-size:20px}.sub.sp{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:12px}.sub.sp button{min-height:44px;padding:0 14px;border:1.5px solid currentColor;border-radius:12px;background:transparent;color:inherit;font:600 14px inherit;font-family:inherit;cursor:pointer;touch-action:manipulation}.nums{grid-column:1/-1}.nums button{font-size:15px}.chips button,.sub button{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}.num{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,38%);gap:10px;align-items:center;direction:ltr}.num label{display:block;text-align:left;font-size:15px;margin:0;line-height:1.35}.num label span{display:block}.num input{font-size:20px;min-height:52px;font-weight:600}@media(min-width:760px){.num{grid-column:auto}}.num input::placeholder{font-size:13px;font-weight:400}.t.need input{border-color:var(--bad);border-style:dashed}.kid{border-inline-start:4px solid var(--pinkink);padding-inline-start:10px}
 .para{display:none}
 /* parasitology link only: iodine-stain colours and a wet-mount drawing */
 :root[data-u=para]{--em:#6b4408;--emd:light-dark(#6b4408,#f0b650);--pink:light-dark(#fbedcb,#33260c);--pinkink:light-dark(#4a2f05,#fbe3ae);--line:light-dark(#e6dcc6,#453717);--field:light-dark(#fffaf0,#1c1507);--bg:light-dark(#fffdf8,#120e05)}
@@ -233,7 +233,7 @@ const WOK=['Negative','1/20','1/40','1/80'];
 // the unit that hands over the result, stamped on its sheet
 const GIVER={bio:'وحدة الكيمياء السريرية',bank:'وحدة مصرف الدم',virus:'وحدة السيرولوجي والفايروسات',sero:'وحدة السيرولوجي والفايروسات',gse:'وحدة الطفيليات',gue:'وحدة الطفيليات'};
 const TYPES={
- bio:{ar:'الكيمياء السريرية',en:'Clinical Chemistry',items:[
+ bio:{ar:'الكيمياء السريرية',en:'Clinical Chemistry',tap:1,num:1,items:[
   H('Biochemistry'),N('glu_f','Glucose (Fasting)','mg/dL',70,105),N('glu_r','Glucose (Random)','mg/dL',70,140),{...N('hba1c','HbA1c','%',0,5.6),lt:1,lv:'< 5.7'},
   N('amy','Amylase','U/L',28,100),N('lip','Lipase','U/L',8,78),
   H('Kidney Function'),
@@ -255,13 +255,13 @@ const TYPES={
   NS('fe','Serum Iron','µg/dL',[65,175],[50,170]),N('tibc','TIBC','µg/dL',250,450),
   {...N('tsat','Transferrin Saturation','%',20,50),ro:1},
   NS('ferr','Ferritin','ng/mL',[21.8,274.7],[4.6,204]),N('trf','Transferrin','mg/dL',200,360)]},
- bank:{ar:'مصرف الدم',en:'Blood Bank',items:[
+ bank:{ar:'مصرف الدم',en:'Blood Bank',tap:1,items:[
   {...S('abo','Blood Group (ABO)',['A','B','AB','O'],['A','B','AB','O']),d:''},{...S('rh','Rh (D)',['Positive','Negative'],['Positive','Negative']),d:''},
   H('Coombs Test'),S('dct','Direct Coombs (DAT)',NP),S('ict','Indirect Coombs (IAT)',NP),
   S('abt','Antibody Titer',['Negative','1/2','1/4','1/8','1/16','1/32','1/64','1/128','1/256','1/512'],['Negative'],'Negative')]},
- virus:{ar:'الفايروسات',en:'Viral Screen',items:[
+ virus:{ar:'الفايروسات',en:'Viral Screen',tap:1,items:[
   S('hbs','HBsAg',NP,0,'Negative'),S('hcv','HCV Ab',NP,0,'Negative'),S('hiv','HIV 1+2 Ab',NP,0,'Negative')]},
- sero:{ar:'السيرولوجي',en:'Serology',items:[
+ sero:{ar:'السيرولوجي',en:'Serology',tap:1,items:[
   S('crp','CRP (Latex)',['Negative','Positive 1/1 (6 mg/L)','Positive 1/2 (12 mg/L)','Positive 1/4 (24 mg/L)','Positive 1/8 (48 mg/L)','Positive 1/16 (96 mg/L)','Positive 1/32 (192 mg/L)'],0,'< 6 mg/L'),
   S('rf','RF (Latex)',['Negative','Positive 1/1 (8 IU/mL)','Positive 1/2 (16 IU/mL)','Positive 1/4 (32 IU/mL)','Positive 1/8 (64 IU/mL)','Positive 1/16 (128 IU/mL)'],0,'< 8 IU/mL'),
   H('Brucella'),S('rb','Rose Bengal',NP,0,'Negative'),
@@ -323,35 +323,57 @@ const fr=(it,r)=>it.lv?it.lv:it.gt?'> '+r[0]:it.lt?'< '+r[1]:r[0]+'–'+r[1];
 function refOf(it){
   if(it.m){const r=rng(it);return r?fr(it,r)+' '+it.u:'M '+fr(it,it.m)+' / F '+fr(it,it.f)+' '+it.u}
   return it.lo!==undefined?fr(it,[it.lo,it.hi])+' '+it.u:(it.r||'')}
+// chemistry: tap the tests that were asked for, then type each value
+const picked=new Set(),NOTE=$('normNote').textContent;
+const group=i=>{const a=TYPES[type].items,o=[];for(let j=i+1;j<a.length&&!a[j].h;j++)if(!a[j].ro)o.push(a[j]);return o};
+// a calculated row appears with the test it comes from
+const FROM={bun:['urea'],bcr:['urea','cr'],egfr:['cr'],isb:['tsb','dsb'],glob:['tp','alb'],agr:['tp','alb'],vldl:['tg'],rat:['chol','hdl'],tsat:['fe','tibc']};
+const nmiss=()=>TYPES[type].num?TYPES[type].items.filter(x=>picked.has(x.k)&&$('t_'+x.k).value.trim()===''):[];
 function drawTests(){
   const t=TYPES[type];$('secTitle').textContent=t.ar+' — '+t.en;
-  $('tests').innerHTML=t.items.map(it=>{
+  picked.clear();$('normal').hidden=!!t.num;$('normNote').textContent=t.num?'اضغط على الفحوص المطلوبة، ثم اكتب القيمة. ضغطة ثانية على الفحص الفارغ تلغيه.':NOTE;
+  $('tests').innerHTML=t.items.map((it,i)=>{
+    if(it.h&&t.num){const g=group(i);return `<div class="sub sp"><span>${it.h}</span><button type="button" data-all="${i}">الكل</button></div><div class="chips nums" role="group" aria-label="${it.h}">${g.map(x=>`<button type="button" data-num="${x.k}">${x.l}</button>`).join('')}</div>`}
     if(it.h)return `<div class="sub">${it.h}</div>`;
     const id='t_'+it.k,ref=refOf(it);let ctl;
     if(it.o)ctl=`<select id="${id}"><option value=""></option>${it.o.map(o=>`<option>${o}</option>`).join('')}</select>`;
     else if(it.t)ctl=`<input id="${id}" dir="ltr"${it.dl?' list="cnt" placeholder="عدد أو درجة"':''}>`;
-    else ctl=`<input id="${id}" inputmode="decimal"${it.ro?' readonly placeholder="يُحسب تلقائياً" tabindex="-1"':''}>`;
+    else ctl=`<input id="${id}" inputmode="decimal" enterkeyhint="next" autocomplete="off"${it.ro?` readonly placeholder="${it.k==='egfr'?'العمر والجنس؟':'يُحسب تلقائياً'}" tabindex="-1"`:''}>`;
     if(t.tap&&it.o){ // one tap instead of a list
       const kids=k=>t.items.filter(x=>x.p===k);
       const pick=(k,l,ref)=>`<div class="t tap"><label>${l}<span>${ref}</span></label><div class="chips" role="group" aria-label="${l}" data-pick="${k}"><button type="button" data-n>Nil</button>${kids(k).map(x=>`<button type="button" data-k="${x.k}">${x.l.replace(/ casts$/,'')}</button>`).join('')}</div></div>`;
       const sel=ctl.replace('<select','<select hidden tabindex="-1"');
       if(it.pick)return sel+`<i id="w_${it.k}" hidden></i>`+pick(it.k,it.l,'Nil');
-      return `<div class="t tap${it.p?' kid':''}" id="w_${it.k}"><label>${it.l}${ref?`<span id="r_${it.k}">${ref}</span>`:''}</label>${sel}<div class="chips" role="group" aria-label="${it.l}" data-for="${it.k}">${it.o.map(o=>`<button type="button">${o}</button>`).join('')}</div></div>`}
-    return `<div class="t" id="w_${it.k}"><label for="${id}">${it.l}${ref?`<span id="r_${it.k}">${ref}</span>`:''}</label>${ctl}</div>`}).join('');
+      return `<div class="t tap${it.p?' kid':''}" id="w_${it.k}"><label>${it.l}${ref?`<span id="r_${it.k}">${ref}</span>`:''}</label>${sel}<div class="chips${it.o.length===2?' two':it.k==='abo'?' four':''}" role="group" aria-label="${it.l}" data-for="${it.k}">${it.o.map(o=>`<button type="button" data-v="${o}">${o.replace(/^Positive (?=1\/)/,'')}</button>`).join('')}</div></div>`}
+    return `<div class="t${t.num?' num':''}" id="w_${it.k}"><label for="${id}">${it.l}${ref?`<span id="r_${it.k}">${ref}</span>`:''}</label>${ctl}</div>`}).join('');
 }
 // buttons follow the values; a cast row is shown only after its type is chosen
 function paint(){
   const t=TYPES[type];if(!t.tap)return;const val=k=>$('t_'+k).value,on=(b,x)=>b.setAttribute('aria-pressed',!!x);
-  for(const c of document.querySelectorAll('#tests [data-for]')){const v=val(c.dataset.for);for(const b of c.children)on(b,b.textContent===v);if(c.parentNode.classList.contains('kid'))c.parentNode.hidden=v===''}
+  if(t.num){const s=k=>picked.has(k)||val(k)!=='';
+    for(const b of document.querySelectorAll('#tests [data-num]'))on(b,s(b.dataset.num));
+    for(const b of document.querySelectorAll('#tests [data-all]'))b.textContent=group(+b.dataset.all).every(x=>s(x.k))?'إلغاء الفارغ':'الكل';
+    for(const x of t.items)if(!x.h){const w=$('w_'+x.k);w.hidden=x.ro?!(val(x.k)!==''||(FROM[x.k]||[]).every(s)):!s(x.k);if(val(x.k)!=='')w.classList.remove('need')}}
+  for(const c of document.querySelectorAll('#tests [data-for]')){const v=val(c.dataset.for);for(const b of c.children)on(b,b.dataset.v===v);if(c.parentNode.classList.contains('kid'))c.parentNode.hidden=v===''}
   for(const c of document.querySelectorAll('#tests [data-pick]')){for(const b of c.querySelectorAll('[data-k]'))on(b,val(b.dataset.k)!=='');
     on(c.querySelector('[data-n]'),val(c.dataset.pick)==='Nil')}
 }
-$('tests').addEventListener('click',e=>{const b=e.target.closest('.chips button');if(!b)return;const c=b.parentNode,set=(k,v)=>$('t_'+k).value=v;
-  if(c.dataset.for){const s=$('t_'+c.dataset.for);s.value=s.value===b.textContent?'':b.textContent}
+$('tests').addEventListener('click',e=>{const a=e.target.closest('[data-all]'),q=e.target.closest('[data-num]');
+  if(a){const g=group(+a.dataset.all),full=g.every(x=>picked.has(x.k)||$('t_'+x.k).value!=='');for(const x of g)full?picked.delete(x.k):picked.add(x.k)}
+  // a typed value is never removed by a tap, the tap only goes to it
+  if(q){const k=q.dataset.num,el=$('t_'+k);if(el.value!==''||!picked.has(k)){picked.add(k);refresh();el.focus();return}picked.delete(k)}
+  if(a||q){$('f').dispatchEvent(new Event('input'));return}
+  const b=e.target.closest('.chips button');if(!b)return;const c=b.parentNode,set=(k,v)=>$('t_'+k).value=v;
+  if(c.dataset.for){const s=$('t_'+c.dataset.for);s.value=s.value===b.dataset.v?'':b.dataset.v}
   else{const kids=TYPES[type].items.filter(x=>x.p===c.dataset.pick);
     if(b.dataset.k){const s=$('t_'+b.dataset.k);s.value=s.value===''?s.options[1].value:'';if(s.value)set(c.dataset.pick,'')}
     else{const was=b.getAttribute('aria-pressed')==='true';for(const x of kids)set(x.k,'');set(c.dataset.pick,was?'':'Nil')}}
   $('f').dispatchEvent(new Event('input'))});
+// Arabic keyboards type ٠-٩ and ٫ ; the sheet and the limits need 0-9 and a point
+$('tests').addEventListener('input',e=>{const i=e.target;if(i.inputMode!=='decimal')return;
+  const v=i.value.replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/[۰-۹]/g,c=>c.charCodeAt(0)-1776).replace(/[٫,]/g,'.');if(v!==i.value)i.value=v});
+$('tests').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target.tagName!=='INPUT')return;e.preventDefault();
+  const l=[...document.querySelectorAll('#tests .t:not([hidden]) input:not([readonly])')],n=l[l.indexOf(e.target)+1];n?n.focus():e.target.blur()});
 function flag(it,v){
   if(v==='')return '';
   if(it.o)return it.ok.includes(v)?'':'!';
@@ -421,7 +443,7 @@ function autoCalc(){
   if(!$('t_tsat'))return;const fe=parseFloat($('t_fe')?.value),ti=parseFloat($('t_tibc')?.value),o=$('t_tsat');
   if(o)o.value=(fe>0&&ti>0)?String(Math.round(fe/ti*1000)/10):'';
 }
-function refresh(){autoCalc();paint();
+function refresh(){autoCalc();paint();if($('msg').textContent.startsWith('اكتب قيمة')&&!nmiss().length)setMsg('');
   const r=collect(),txt=fmt(r);$('prev').textContent=txt;
   $('send').href=mailUrl(settings.phone,subj(collect()),txt);
 }
@@ -437,6 +459,8 @@ async function save(r){
 function valid(r,ev){
   if(!r.patient){ev&&ev.preventDefault();setMsg('اكتب اسم المريض أولاً.','err');$('p_name').focus();return false}
   if(!r.results.length){ev&&ev.preventDefault();setMsg('أدخل نتيجة فحص واحدة على الأقل.','err');return false}
+  const m=nmiss();if(m.length){ev&&ev.preventDefault();for(const x of m)$('w_'+x.k).classList.add('need');
+    setMsg('اكتب قيمة: '+m.map(x=>'\u2068'+x.l+'\u2069').join('، ')+'. أو اضغط على اسم الفحص لإلغائه.','err');$('t_'+m[0].k).focus();return false}
   return true;
 }
 const resultLink=(r,at)=>{try{return location.origin+location.pathname+'#r='+LZString.compressToEncodedURIComponent(JSON.stringify({...r,at}))}catch(e){return ''}};
@@ -529,7 +553,7 @@ $('f').addEventListener('input',()=>{$('waOpen').hidden=true;if(ready&&ready.btn
 $('f').addEventListener('input',refresh);$('f').addEventListener('change',refresh);
 $('f').addEventListener('submit',e=>e.preventDefault());
 $('types').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;type=b.dataset.t;
-  for(const x of $('types').children)x.setAttribute('aria-pressed',x.dataset.t===type);drawTests();refresh()});
+  for(const x of $('types').children)x.setAttribute('aria-pressed',x.dataset.t===type);drawTests();refresh();setMsg('')});
 $('p_sex').addEventListener('change',()=>{for(const it of TYPES[type].items){if(!it.m)continue;const e=$('r_'+it.k);if(e)e.textContent=refOf(it)}refresh()});
 $('normal').addEventListener('click',()=>{let n=0;
   for(const it of TYPES[type].items){if(it.h)continue;const el=$('t_'+it.k);if(!el||el.value!=='')continue;
