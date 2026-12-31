@@ -225,8 +225,7 @@ const S=(k,l,o,ok,r)=>({k,l,o,ok:ok||[o[0]],r});
 const T=(k,l,u,r,d)=>({k,l,t:1,u,r,d});
 const H=h=>({h});
 // urine and stool cells per high power field, and casts per low power field
-const HPF=['0','0-1','1-2','2-4','4-6','6-8','8-10','10-15','15-20','20-30','+','++','+++'];
-const UHPF=[...HPF,'++++','Full field'];
+const HPF=['0','0-1','1-2','2-4','4-6','6-8','8-10','10-15','15-20','20-30','+','++','+++','++++','Full field'];
 const LPF=['0-1','1-2','2-5','5-10','+','++','+++'];
 const CASTS=['Hyaline casts','Granular casts','RBC casts','WBC casts','Epithelial casts','Waxy casts','Fatty casts'];
 const WID=['Negative','1/20','1/40','1/80','1/160','1/320','1/640'];
@@ -285,7 +284,7 @@ const TYPES={
   S('uapp','Appearance',['Clear','Slightly turbid','Turbid'],['Clear']),S('urea_','Reaction',['Acidic','Neutral','Alkaline'],['Acidic','Neutral']),
   {...S('usg','Specific gravity',['1.000','1.005','1.010','1.015','1.020','1.025','1.030'],['1.005','1.010','1.015','1.020','1.025','1.030'],'1.005–1.030'),d:'1.020'},
   H('Chemical'),S('ualb','Albumin',NIL),S('usug','Sugar',NIL),S('uket','Ketones',NIL),
-  H('Microscopic'),{...S('upus','Pus cells',UHPF,['0','0-1','1-2','2-4'],'0–5'),u:'/HPF',d:'1-2'},{...S('urbc','RBCs',UHPF,['0','0-1','1-2'],'0–2'),u:'/HPF',d:'1-2'},
+  H('Microscopic'),{...S('upus','Pus cells',HPF,['0','0-1','1-2','2-4'],'0–5'),u:'/HPF',d:'1-2'},{...S('urbc','RBCs',HPF,['0','0-1','1-2'],'0–2'),u:'/HPF',d:'1-2'},
   S('uepi','Epithelial cells',['Few','+','++','+++','++++','Full field'],['Few','+']),
   S('umuc','Mucus threads',['Nil','Few','+','++','+++'],['Nil','Few']),
   {...S('uspe','Spermatozoa',['Nil','Few','+','++','+++'],['Nil','Few','+','++','+++']),d:''},
