@@ -49,6 +49,7 @@ input:focus,select:focus,button:focus-visible,a:focus-visible{outline:3px solid 
 .t label span{font-weight:400;opacity:.8;font-size:13px}
 .t.hi input,.t.hi select{border-color:var(--bad);color:var(--bad);font-weight:700}
 .t input,.t select{direction:ltr;text-align:left}
+.tap{grid-column:1/-1}.tap label{font-size:15px}.chips{display:flex;flex-wrap:wrap;gap:7px;direction:ltr}.chips button{min-width:48px;min-height:46px;padding:0 13px;border:1.5px solid var(--line);border-radius:12px;background:var(--field);color:var(--ink);font:600 16px inherit;font-family:inherit;cursor:pointer;touch-action:manipulation}.chips button[aria-pressed=true]{background:var(--emd);border-color:var(--emd);color:light-dark(#fff,#00150c)}.hi .chips button[aria-pressed=true]{background:var(--bad);border-color:var(--bad)}.kid{border-inline-start:4px solid var(--pinkink);padding-inline-start:10px}
 .t input[readonly]{background:transparent;border-style:dashed}
 .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 20px;border-radius:14px;font:700 16px/1 inherit;font-family:inherit;text-decoration:none;border:0;cursor:pointer}
@@ -182,6 +183,10 @@ const NS=(k,l,u,m,f)=>({k,l,u,m,f});
 const S=(k,l,o,ok,r)=>({k,l,o,ok:ok||[o[0]],r});
 const T=(k,l,u,r,d)=>({k,l,t:1,u,r,d});
 const H=h=>({h});
+// urine cells per high power field, and casts per low power field
+const HPF=['0','0-1','1-2','2-4','4-6','6-8','8-10','10-15','15-20','20-30','+','++','+++'];
+const LPF=['0-1','1-2','2-5','5-10','+','++','+++'];
+const CASTS=['Hyaline casts','Granular casts','RBC casts','WBC casts','Epithelial casts','Waxy casts','Fatty casts'];
 const CNT=['Nil','1-2','2-4','4-6','6-8','+','++','+++'];
 const WID=['Negative','1/20','1/40','1/80','1/160','1/320','1/640'];
 const WOK=['Negative','1/20','1/40','1/80'];
@@ -234,17 +239,19 @@ const TYPES={
   S('sova','Ova',['Not seen','A. lumbricoides','H. nana','E. vermicularis','T. trichiura','Hookworm','T. saginata']),
   S('smon','Monilia',SEEN),S('sfat','Fat droplets',SEEN),S('sund','Undigested food',SEEN),
   H('Other'),{...S('shpa','H. pylori Ag (stool)',NP,0,'Negative'),d:''}]},
- gue:{ar:'فحص الإدرار العام',en:'G.U.E',items:[
+ gue:{ar:'فحص الإدرار العام',en:'G.U.E',tap:1,items:[
   H('Physical'),S('ucol','Color',['Yellow','Pale yellow','Amber','Reddish','Dark brown'],['Yellow','Pale yellow','Amber']),
   S('uapp','Appearance',['Clear','Slightly turbid','Turbid'],['Clear']),S('urea_','Reaction',['Acidic','Neutral','Alkaline'],['Acidic','Neutral']),
   {...S('usg','Specific gravity',['1.000','1.005','1.010','1.015','1.020','1.025','1.030'],['1.005','1.010','1.015','1.020','1.025','1.030'],'1.005–1.030'),d:'1.020'},
   H('Chemical'),S('ualb','Albumin',NIL),S('usug','Sugar',NIL),S('uket','Ketones',NIL),
-  H('Microscopic'),{...S('upus','Pus cells',CNT,['Nil','1-2','2-4'],'0–5'),u:'/HPF',d:'1-2'},{...S('urbc','RBCs',CNT,['Nil','1-2'],'0–2'),u:'/HPF',d:'1-2'},
+  H('Microscopic'),{...S('upus','Pus cells',HPF,['0','0-1','1-2','2-4'],'0–5'),u:'/HPF',d:'1-2'},{...S('urbc','RBCs',HPF,['0','0-1','1-2'],'0–2'),u:'/HPF',d:'1-2'},
   S('uepi','Epithelial cells',['Few','+','++','+++'],['Few','+']),
   S('umuc','Mucus threads',['Nil','Few','+','++','+++'],['Nil','Few']),
   {...S('uspe','Spermatozoa',['Nil','Few','+','++','+++'],['Nil','Few','+','++','+++']),d:''},
-  ...['Amorphous urate','Uric acid crystals','Ca. oxalate crystals','Amorphous phosphate','Triple phosphate crystals'].map((c,i)=>({...S('ucr'+i,c,['+','++','+++'],[],'Nil'),d:'',g:'cry'})),
-  S('ucas','Casts',['Nil','Hyaline','Granular','RBC cast','WBC cast']),
+  ...['Amorphous urate','Uric acid crystals','Ca. oxalate crystals','Amorphous phosphate','Triple phosphate crystals'].map((c,i)=>({...S('ucr'+i,c,['+','++','+++'],[],'Nil'),d:'',g:'cry',p:'cry'})),
+  {...S('ucas','Casts',['Nil'],0,'Nil'),pick:1},
+  // a few hyaline casts are normal; every other cast is not
+  ...CASTS.map((c,i)=>({...S('uca'+i,c,LPF,i?[]:['0-1','1-2'],i?'Nil':'0–2'),u:'/LPF',d:'',p:'ucas'})),
   S('ubac','Bacteria',['Nil','Few','+','++','+++'],['Nil','Few']),S('umon','Monilia',['Nil','+','++','+++'])]}
 };
 const $=id=>document.getElementById(id);
@@ -283,8 +290,27 @@ function drawTests(){
     if(it.o)ctl=`<select id="${id}"><option value=""></option>${it.o.map(o=>`<option>${o}</option>`).join('')}</select>`;
     else if(it.t)ctl=`<input id="${id}" dir="ltr"${it.dl?' list="cnt" placeholder="عدد أو درجة"':''}>`;
     else ctl=`<input id="${id}" inputmode="decimal"${it.ro?' readonly placeholder="يُحسب تلقائياً" tabindex="-1"':''}>`;
+    if(t.tap&&it.o){ // one tap instead of a list
+      const kids=k=>t.items.filter(x=>x.p===k),first=it.p==='cry'&&kids('cry')[0]===it;
+      const pick=(k,l,ref)=>`<div class="t tap"><label>${l}<span>${ref}</span></label><div class="chips" role="group" aria-label="${l}" data-pick="${k}"><button type="button" data-n>Nil</button>${kids(k).map(x=>`<button type="button" data-k="${x.k}">${x.l.replace(/ (crystals|casts)$/,'')}</button>`).join('')}</div></div>`;
+      const sel=ctl.replace('<select','<select hidden tabindex="-1"');
+      if(it.pick)return sel+`<i id="w_${it.k}" hidden></i>`+pick(it.k,it.l,'Nil');
+      return (first?pick('cry','Crystals','Nil'):'')+`<div class="t tap${it.p?' kid':''}" id="w_${it.k}"><label>${it.l}${ref?`<span id="r_${it.k}">${ref}</span>`:''}</label>${sel}<div class="chips" role="group" aria-label="${it.l}" data-for="${it.k}">${it.o.map(o=>`<button type="button">${o}</button>`).join('')}</div></div>`}
     return `<div class="t" id="w_${it.k}"><label for="${id}">${it.l}${ref?`<span id="r_${it.k}">${ref}</span>`:''}</label>${ctl}</div>`}).join('');
 }
+// buttons follow the values; a crystal or cast row is shown only after its type is chosen
+function paint(){
+  const t=TYPES[type];if(!t.tap)return;const val=k=>$('t_'+k).value,on=(b,x)=>b.setAttribute('aria-pressed',!!x);
+  for(const c of document.querySelectorAll('#tests [data-for]')){const v=val(c.dataset.for);for(const b of c.children)on(b,b.textContent===v);if(c.parentNode.classList.contains('kid'))c.parentNode.hidden=v===''}
+  for(const c of document.querySelectorAll('#tests [data-pick]')){let any=false;for(const b of c.querySelectorAll('[data-k]')){const x=val(b.dataset.k)!=='';any=any||x;on(b,x)}
+    on(c.querySelector('[data-n]'),c.dataset.pick==='cry'?!any:val('ucas')==='Nil')}
+}
+$('tests').addEventListener('click',e=>{const b=e.target.closest('.chips button');if(!b)return;const c=b.parentNode,set=(k,v)=>$('t_'+k).value=v;
+  if(c.dataset.for){const s=$('t_'+c.dataset.for);s.value=s.value===b.textContent?'':b.textContent}
+  else{const kids=TYPES[type].items.filter(x=>x.p===c.dataset.pick);
+    if(b.dataset.k){const s=$('t_'+b.dataset.k);s.value=s.value===''?s.options[1].value:'';if(c.dataset.pick==='ucas'&&s.value)set('ucas','')}
+    else{const was=b.getAttribute('aria-pressed')==='true';for(const x of kids)set(x.k,'');if(c.dataset.pick==='ucas')set('ucas',was?'':'Nil')}}
+  $('f').dispatchEvent(new Event('input'))});
 function flag(it,v){
   if(v==='')return '';
   if(it.o)return it.ok.includes(v)?'':'!';
@@ -354,7 +380,7 @@ function autoCalc(){
   if(!$('t_tsat'))return;const fe=parseFloat($('t_fe')?.value),ti=parseFloat($('t_tibc')?.value),o=$('t_tsat');
   if(o)o.value=(fe>0&&ti>0)?String(Math.round(fe/ti*1000)/10):'';
 }
-function refresh(){autoCalc();
+function refresh(){autoCalc();paint();
   const r=collect(),txt=fmt(r);$('prev').textContent=txt;
   $('send').href=mailUrl(settings.phone,subj(collect()),txt);
 }
@@ -466,7 +492,7 @@ $('types').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 $('p_sex').addEventListener('change',()=>{for(const it of TYPES[type].items){if(!it.m)continue;const e=$('r_'+it.k);if(e)e.textContent=refOf(it)}refresh()});
 $('normal').addEventListener('click',()=>{let n=0;
   for(const it of TYPES[type].items){if(it.h)continue;const el=$('t_'+it.k);if(!el||el.value!=='')continue;
-    const v=it.d!==undefined?it.d:(it.o?it.ok[0]:'');if(v){el.value=v;n++}}
+    const v=it.d!==undefined?it.d:(it.o?it.ok[0]:'');if(v&&!(it.pick&&TYPES[type].items.some(x=>x.p===it.k&&$('t_'+x.k).value))){el.value=v;n++}}
   refresh();setMsg(n?'✓ عُبّئ '+n+' حقلاً بالقيم الطبيعية.':'لا توجد حقول فارغة لها قيمة طبيعية ثابتة.',n?'ok':'');});
 $('p_name').addEventListener('change',()=>{const n=nameParts($('p_name').value).length,h=$('p_hint');
   if(n>3)$('p_name').value=name3($('p_name').value);
